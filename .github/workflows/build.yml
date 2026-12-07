@@ -24,7 +24,7 @@ jobs:
         include:
           - os: windows-latest
             name: windows
-          - os: macos-15
+          - os: macos-latest
             name: macos
           - os: ubuntu-24.04
             name: linux
