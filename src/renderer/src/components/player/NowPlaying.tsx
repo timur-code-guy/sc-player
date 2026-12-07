@@ -1,25 +1,20 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { artwork, isLocalTrack, type Lyrics, type Track } from "@shared/types";
+import { artwork, type Lyrics, type Track } from "@shared/types";
 import { analyser, currentTime } from "@/audio/engine";
 import { useT } from "@/i18n";
 import { usePlayingLoop } from "@/lib/playingLoop";
 import { duration } from "@/lib/format";
 import { player, useCurrentTrack, usePlayer, usePosition, useStreamTrack } from "@/state/player";
 import { useNav } from "@/state/nav";
-import { useRoom } from "@/state/room";
 import { useSettings } from "@/state/settings";
-import { useSocial } from "@/state/social";
 import { useUi, type FullTab } from "@/state/ui";
-import RoomPanel from "../room/RoomPanel";
-import { ReviewBar } from "../settings/LyricsReview";
-import { Avatar } from "../social/bits";
 import { IconButton } from "../ui/Buttons";
 import Icon from "../ui/Icon";
 import { WindowButtons } from "../chrome/TitleBar";
 import { QueueList, useSourceLabel } from "../studio/Queue";
 import { outlinePoint, spectrum } from "./CoverRing";
-import { LyricsSource, ManualSearch, SuggestLink, useShownLyrics } from "./LyricsPanel";
+import { LyricsSource, ManualSearch, useLyrics } from "./LyricsPanel";
 import { BottomSpectrum, SpectrumPopover } from "./Spectrum";
 import { AddToPlaylistButton, LikeButton, PlayButton } from "./PlayerBar";
 import Waveform from "./Waveform";
@@ -158,8 +153,6 @@ function Stage({ track, sound, studio = false }: { track: Track; sound: Track | 
   const repeat = usePlayer((s) => s.repeat);
   const shuffle = usePlayer((s) => s.shuffle);
   const durationS = usePlayer((s) => s.duration);
-  const canSend = useSocial((s) => !!s.status?.profile);
-  const openSend = useSocial((s) => s.openSend);
   // Spectrum → White / Accent colours the waveform and the ♥ here too
   const white = useSettings((s) => s.prefs.spectrum.color === "white");
   const box = useRef<HTMLDivElement>(null);
@@ -202,7 +195,6 @@ function Stage({ track, sound, studio = false }: { track: Track; sound: Track | 
             {track.artist}
           </button>
         </div>
-        {canSend && !studio && !isLocalTrack(track.id) && <IconButton icon="send" label={t.sendToFriends} onClick={() => openSend(track)} />}
         <LikeButton track={track} white={white} />
         <AddToPlaylistButton track={track} />
       </div>
@@ -343,12 +335,12 @@ function SweepLines({ lines }: { lines: NonNullable<Lyrics["synced"]> }) {
   );
 }
 
-/** The right side: synced words, plain words (until they are synced, when Auto-sync is on), or nothing. */
+/** The right side: synced words, plain words, or nothing. */
 function Words({ track }: { track: Track }) {
-  const q = useShownLyrics(track);
+  const q = useLyrics(track);
   const l = q.data;
   if (q.isPending) return <LyricsSkeleton />;
-  if (l?.synced?.length) return <SweepLines key={l.aligned ? "aligned" : "source"} lines={l.synced} />;
+  if (l?.synced?.length) return <SweepLines lines={l.synced} />;
   if (l?.plain)
     return (
       <div className="np-lines h-full overflow-y-auto pr-10" data-keys-own>
@@ -369,8 +361,8 @@ const TABS: { id: FullTab; icon: "lyrics" | "queue" | "wave" }[] = [
 ];
 
 /**
- * Studio: the full screen player over the whole window — its own top bar ("Playing from …", Send to friends, back,
- * window buttons), the cover with its spectrum on the left, and on the right the words, the queue or nothing but the
+ * Studio: the full screen player over the whole window — its own top bar ("Playing from …", back, window buttons),
+ * the cover with its spectrum on the left, and on the right the words, the queue or nothing but the
  * picture (Visualizer); a dock at the bottom right switches them and opens Background.
  */
 /**
@@ -476,9 +468,7 @@ function StudioFull() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [close]);
-  const canSend = useSocial((s) => !!s.status?.profile);
-  const openSend = useSocial((s) => s.openSend);
-  const words = useShownLyrics(track);
+  const words = useLyrics(track);
   const hasLyrics = words.isPending || hasWords(words.data);
   // looking for the words by hand (for this track only)
   const [searchFor, setSearchFor] = useState<number | null>(null);
@@ -489,8 +479,6 @@ function StudioFull() {
   const spec = useSettings((s) => s.prefs.spectrum);
   const bottomBand = spec.place === "bottom" || spec.place === "both";
   const [specOpen, setSpecOpen] = useState(false);
-  // in a listening room: who's here (the queue tab shows the room)
-  const listeners = useRoom((s) => s.room?.members ?? null);
   // nothing to read here (the visualizer, a track without words) and nobody touching: the buttons fade back
   const restingOn = useSettings((s) => s.prefs.restingPlayer);
   const resting = useResting(restingOn && !!track && !specOpen && (tab === "visualizer" || (tab === "lyrics" && !hasLyrics && !searching)));
@@ -513,22 +501,6 @@ function StudioFull() {
           </div>
         )}
         <div className="ml-auto flex h-full items-center gap-1.5">
-          {listeners && (
-            <button type="button" className="s-btn s-glass" onClick={() => setTab("queue")} title={t.listenTogether}>
-              <span className="flex -space-x-1.5">
-                {listeners.slice(0, 4).map((m) => (
-                  <Avatar key={m.code} name={m.name} code={m.code} size={18} />
-                ))}
-              </span>
-              {t.roomListeners(listeners.length)}
-            </button>
-          )}
-          {canSend && track && !isLocalTrack(track.id) && (
-            <button type="button" className="s-btn s-glass" onClick={() => openSend(track)}>
-              <Icon name="send" size={14} />
-              {t.sendToFriends}
-            </button>
-          )}
           <button type="button" className="s-ib s-glass !h-[30px] !w-[30px]" onClick={close} aria-label={t.fullPlayerClose} title={t.fullPlayerClose}>
             <Icon name="collapse" size={14} />
           </button>
@@ -540,7 +512,7 @@ function StudioFull() {
       {track ? (
         <StudioBody track={track} sound={sound} right={right} scale={tab === "visualizer" ? 1.08 : 1} bottom={bottomBand ? spec.height + 72 : 56}>
           {tab === "queue" ? (
-            <div className="s-fullq flex min-h-0 w-full max-w-[460px] flex-col overflow-y-auto">{listeners ? <RoomPanel /> : <QueueList />}</div>
+            <div className="s-fullq flex min-h-0 w-full max-w-[460px] flex-col overflow-y-auto"><QueueList /></div>
           ) : searching ? (
             <div className="w-full max-w-[560px] overflow-y-auto pt-[12vh]" data-keys-own>
               <ManualSearch track={track} onDone={() => setSearchFor(null)} />
@@ -563,8 +535,7 @@ function StudioFull() {
             </button>
           ) : hasWords(words.data) ? (
             <>
-              <LyricsSource lyrics={words.data} syncing={words.syncing} />
-              <SuggestLink track={track} lyrics={words.data} /> ·
+              <LyricsSource lyrics={words.data} /> ·
               <button type="button" className="hover:text-text" onClick={() => setSearchFor(track.id)}>
                 {t.lyricsWrong}
               </button>
@@ -586,7 +557,6 @@ function StudioFull() {
           )}
         </p>
       )}
-      {track && tab === "lyrics" && <ReviewBar track={track} />}
       {track && bottomBand && <BottomSpectrum look={spec} />}
       <SpectrumPopover open={specOpen} onClose={() => setSpecOpen(false)} />
       <div className="s-dock s-glass" role="tablist">
@@ -638,7 +608,7 @@ function OgFull() {
   const track = useCurrentTrack();
   const sound = useStreamTrack(track);
   const studio = useSettings((s) => s.prefs.look.design === "studio");
-  const words = useShownLyrics(track);
+  const words = useLyrics(track);
   const split = !!track && (words.isPending || hasWords(words.data));
 
   useEffect(() => {
@@ -683,7 +653,7 @@ function OgFull() {
       )}
       {split && words.data && (
         <p className="absolute bottom-3 left-5 font-type text-[0.65rem] text-muted/60">
-          <LyricsSource lyrics={words.data} syncing={words.syncing} />
+          <LyricsSource lyrics={words.data} />
         </p>
       )}
     </motion.section>

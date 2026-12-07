@@ -16,7 +16,7 @@ import { log } from "./system/log";
  * so a few cleaned-up variants are tried. What the user picks by hand is remembered per track.
  */
 const API = "https://lrclib.net/api";
-const UA = () => `sc player/${app.getVersion()} (https://github.com/waterlilo/sc-player)`;
+const UA = () => `sc player/${app.getVersion()} (https://github.com/timur-code-guy/sc-player)`;
 
 interface Raw {
   id: number;
@@ -302,58 +302,12 @@ function ownLyrics(q: { artist: string; title: string }, text: string): Lyrics {
   return { id: 0, artist: q.artist, title: q.title, synced: timed.length >= 2 ? timed : null, plain: plain || null, instrumental: false, source: "own" };
 }
 
-/** All own words, for the backup and sync. */
-export const ownLyricsData = () => ({ ...ownFile().get().byTrack });
-
-let onOwnChange: (() => void) | null = null;
-/** Called after own words change here (sync sends them a little later). */
-export const onOwnLyricsChange = (fn: () => void) => (onOwnChange = fn);
-
-/** Own words as merged with the other devices (main/sync): they replace these; changed tracks are looked up again. */
-export function applyOwnLyrics(byTrack: Record<string, { text: string; at: number }>) {
-  const was = ownFile().get().byTrack;
-  for (const id of new Set([...Object.keys(was), ...Object.keys(byTrack)])) if (was[id]?.text !== byTrack[id]?.text) found.delete(Number(id));
-  ownFile().patch({ byTrack });
-}
-
-/** Own words from a backup, for tracks that have none here; how many were added. */
-export function mergeOwnLyrics(from: Record<string, { text: string; at: number }>): number {
-  const byTrack = { ...ownFile().get().byTrack };
-  let n = 0;
-  for (const [id, v] of Object.entries(from)) {
-    if (byTrack[id] || !/^\d{1,16}$/.test(id) || typeof v?.text !== "string" || !v.text.trim() || v.text.length > 30_000) continue;
-    byTrack[id] = { text: v.text, at: Number(v.at) || Date.now() };
-    found.delete(Number(id));
-    n++;
-  }
-  if (n) {
-    ownFile().patch({ byTrack });
-    onOwnChange?.();
-  }
-  return n;
-}
-
-/** The user's own words for a track, as typed (sent for review from here). */
-export const ownText = (trackId: number) => ownFile().get().byTrack[String(trackId)]?.text ?? null;
-
-// ---- lyrics people made (approved by the moderator, on sc player's server) ----------------------------------------
-
-type Community = (trackId: number) => Promise<{ lrc: string; by: string } | null>;
-let community: Community | null = null;
-/** where approved lyrics come from (main/social) */
-export const setCommunityLyrics = (fn: Community) => (community = fn);
-/** Someone's timed words, signed with their name. */
-export const communityLyrics = (q: { artist: string; title: string }, lrc: string, by: string): Lyrics => ({ ...ownLyrics(q, lrc), source: "community", by });
-/** Look the words up again next time (approved ones changed). */
-export const forgetLyrics = (trackId: number) => found.delete(trackId);
-
 /** The user's own words for a track (`text` null: back to what's found). The words now shown, or null to look again. */
 export function setOwnLyrics(q: { trackId: number; artist: string; title: string }, text: string | null): Lyrics | null {
   const byTrack = { ...ownFile().get().byTrack };
   if (text?.trim()) byTrack[String(q.trackId)] = { text: text.trim(), at: Date.now() };
   else delete byTrack[String(q.trackId)];
   ownFile().patch({ byTrack });
-  onOwnChange?.();
   found.delete(q.trackId);
   return text?.trim() ? ownLyrics(q, text.trim()) : null;
 }
@@ -390,8 +344,6 @@ async function lookUp(q: LyricsQuery, signal: AbortSignal): Promise<Lyrics | nul
   const all = variants(q);
   const first = all[0]!;
   const picked = pickFile().get().byTrack[String(q.trackId)];
-  // lyrics people made and the moderator approved: after one's own pick, before every other source
-  const fromCommunity = community ? community(q.trackId).catch(() => null) : Promise.resolve(null);
 
   // Better Lyrics (word timing when it has the song) and the community catalog, unless the user picked a record by hand
   const better = picked ? [] : all.slice(0, 2).map((v) => betterLyrics(v, seconds));
@@ -422,8 +374,6 @@ async function lookUp(q: LyricsQuery, signal: AbortSignal): Promise<Lyrics | nul
     const raw = await lookups[0]!;
     if (raw) return done(toLyrics(raw));
   }
-  const made = await fromCommunity;
-  if (made) return done(communityLyrics(q, made.lrc, made.by));
   for (const b of better) {
     const l = await b;
     if (l) return done(l);
@@ -466,10 +416,7 @@ export async function pickLyrics(trackId: number, lyricsId: number): Promise<Lyr
   pickFile().patch({ byTrack: { ...pickFile().get().byTrack, [String(trackId)]: lyricsId } });
   // a pick replaces one's own words
   const mine = { ...ownFile().get().byTrack };
-  if (String(trackId) in mine && delete mine[String(trackId)]) {
-    ownFile().patch({ byTrack: mine });
-    onOwnChange?.();
-  }
+  if (String(trackId) in mine && delete mine[String(trackId)]) ownFile().patch({ byTrack: mine });
   return result;
 }
 

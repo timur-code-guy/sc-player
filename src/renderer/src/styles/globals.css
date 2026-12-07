@@ -366,20 +366,13 @@ html[data-quality="2"] .sky-clouds {
 }
 
 /* ------------------------------------------------------------------ */
-/* When nobody looks, nothing moves.                                    */
-/* html[data-activity]: hidden (tray / minimized) stops every CSS       */
-/* animation; blurred (another app focused) stops the decorative loops. */
+/* Hidden (tray / minimized) windows stop CSS animations.                */
 /* Adaptive quality (html[data-quality]) freezes them too.              */
 /* ------------------------------------------------------------------ */
 
 html[data-activity="hidden"] *,
 html[data-activity="hidden"] *::before,
 html[data-activity="hidden"] *::after,
-html[data-activity="blurred"] .deco,
-html[data-activity="blurred"] .deco *,
-html[data-activity="blurred"] .deco::after,
-html[data-activity="blurred"] .grain,
-html[data-activity="blurred"] .sketch-boil::after,
 html[data-quality] .deco,
 html[data-quality] .deco *,
 html[data-quality] .grain,

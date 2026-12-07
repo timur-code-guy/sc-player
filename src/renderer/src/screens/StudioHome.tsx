@@ -1,20 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
 import { artwork, type Playlist, type Track } from "@shared/types";
 import { useFeed, useLikes, usePlaylists } from "@/api/queries";
 import PlaylistCover from "@/components/playlists/PlaylistCover";
-import { Avatar, when } from "@/components/social/bits";
 import Icon from "@/components/ui/Icon";
 import { Screen } from "@/components/ui/Screen";
 import { useT } from "@/i18n";
 import { duration } from "@/lib/format";
 import { useVisibleTracks } from "@/lib/hidden";
-import { call } from "@/lib/sky";
 import { useAuth } from "@/state/auth";
 import { useNav } from "@/state/nav";
 import { player, useCurrentTrack, usePlayer, usePosition } from "@/state/player";
 import { useSettings } from "@/state/settings";
-import { playShared, playSharedPlaylist, useSocial } from "@/state/social";
 import { useUi } from "@/state/ui";
 import { useSourceLabel } from "@/components/studio/Queue";
 import { startStation } from "./Library";
@@ -171,123 +167,6 @@ function Recent({ tracks }: { tracks: Track[] }) {
   );
 }
 
-/** What friends are playing right now (those who share it): a click plays it here too. */
-function FriendsListening() {
-  const t = useT();
-  const toast = useUi((s) => s.showToast);
-  const now = useSocial((s) => s.now);
-  const friends = useSocial((s) => s.friends?.friends);
-  const currentId = usePlayer((s) => s.queue[s.index]?.id ?? null);
-  const playing = usePlayer((s) => s.status === "playing" || s.status === "loading");
-  const list = Object.entries(now);
-  if (!list.length) return null;
-  const name = (code: string) => friends?.find((f) => f.code === code)?.name || code;
-  return (
-    <section className="mb-6">
-      <Heading title={t.friendsListening} />
-      <div className={ONE_ROW}>
-        {list.map(([code, tr], i) => (
-          <Card
-            key={code}
-            cover={tr.artworkUrl}
-            title={tr.title}
-            sub={name(code)}
-            on={tr.id === currentId}
-            playing={playing}
-            onClick={() =>
-              tr.id === currentId
-                ? player.toggle()
-                : void playShared(
-                    list.map((x) => x[1]),
-                    i,
-                  ).catch(() => toast(t.trackGone))
-            }
-          />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/**
- * What was played in sc player lately, by anyone who shares it anonymously: the server keeps only SoundCloud ids, so
- * titles and covers come from SoundCloud (and hidden artists and words stay hidden).
- */
-function ScListening() {
-  const t = useT();
-  const available = useSocial((s) => !!s.status?.available);
-  const q = useQuery({ queryKey: ["sc-listening"], queryFn: () => call("social:listening"), enabled: available, staleTime: 30_000, refetchInterval: 60_000 });
-  const ids = (q.data ?? []).map((x) => x.id);
-  const tq = useQuery({ queryKey: ["sc-listening-tracks", ids.join(",")], queryFn: () => call("data:tracks", ids), enabled: ids.length > 0, staleTime: 5 * 60_000 });
-  const ordered = useMemo(() => {
-    const byId = new Map((tq.data ?? []).map((tr) => [tr.id, tr]));
-    // newest first, as the server sends them
-    return (q.data ?? []).map((x) => byId.get(x.id)).filter((tr): tr is Track => !!tr);
-  }, [tq.data, q.data]);
-  const tracks = useVisibleTracks(ordered).slice(0, 12);
-  if (!tracks.length) return null;
-  return (
-    <section className="mb-6">
-      <Heading title={t.scListening} />
-      <Recent tracks={tracks} />
-    </section>
-  );
-}
-
-/** Tracks friends sent lately: a click plays from there on. */
-function FromFriends() {
-  const t = useT();
-  const open = useNav((s) => s.open);
-  const toast = useUi((s) => s.showToast);
-  const joined = useSocial((s) => !!s.status?.profile);
-  const arrived = useSocial((s) => s.arrived.length);
-  const friends = useSocial((s) => s.friends?.friends);
-  const currentId = usePlayer((s) => s.queue[s.index]?.id ?? null);
-  const q = useQuery({ queryKey: ["social-recent", arrived], queryFn: () => call("social:recent"), enabled: joined, staleTime: 30_000 });
-  const list = (q.data ?? []).slice(0, 5);
-  if (!joined || !list.length) return null;
-  const name = (code?: string) => friends?.find((f) => f.code === code)?.name || code || "";
-  return (
-    <section className="mb-6">
-      <Heading title={t.fromFriends} action={t.openInbox} onAction={() => open("inbox", { name: "inbox" })} />
-      <div>
-        {list.map((m, i) => (
-          <button
-            key={m.id}
-            type="button"
-            onClick={() =>
-              void (
-                m.playlist
-                  ? playSharedPlaylist(m)
-                  : playShared(
-                      list
-                        .slice(i)
-                        .filter((x) => !x.playlist)
-                        .map((x) => x.track),
-                      0,
-                      [m.id],
-                    )
-              ).catch(() => toast(t.trackGone))
-            }
-            className="flex h-11 w-full items-center gap-3 border-b border-[var(--s-line)] text-left text-[12.5px] hover:bg-[var(--s-hover)]"
-          >
-            <Cover url={m.track.artworkUrl} size={32} />
-            <span className="min-w-0 flex-1">
-              <span className={`block truncate font-semibold ${!m.playlist && m.track.id === currentId ? "text-[var(--accent)]" : "text-text"}`}>{m.playlist?.title ?? m.track.title}</span>
-              <span className="block truncate text-[11.5px] text-[var(--s-dim)]">{m.playlist ? t.sharedPlaylist(m.playlist.ids.length) : m.track.artist}</span>
-            </span>
-            <span className="flex w-44 items-center gap-2 text-muted">
-              <Avatar name={name(m.from)} code={m.from ?? ""} size={22} />
-              <span className="truncate">{t.fromName(name(m.from))}</span>
-            </span>
-            <span className="w-14 pr-1 text-right text-[11.5px] tabular-nums text-[var(--s-dim)]">{when(m.sent)}</span>
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 function FeedRows() {
   const t = useT();
   const q = useFeed(true);
@@ -329,7 +208,7 @@ function greeting(t: ReturnType<typeof useT>, name: string | undefined) {
   return name ? `${hello}, ${name}` : hello;
 }
 
-/** Studio home: a greeting with a filter, a dial of four, what you played, what friends sent, what is new. */
+/** Studio home: a greeting with a filter, a dial of four, what you played and what is new. */
 export default function StudioHome() {
   const t = useT();
   const open = useNav((s) => s.open);
@@ -386,15 +265,6 @@ export default function StudioHome() {
           <Recent tracks={recent} />
         </section>
       )}
-
-      {(filter === "all" || filter === "tracks") && (
-        <>
-          <FriendsListening />
-          <ScListening />
-        </>
-      )}
-
-      {filter === "all" && <FromFriends />}
 
       {(filter === "all" || filter === "tracks") && signedIn && (
         <section className="mb-6">

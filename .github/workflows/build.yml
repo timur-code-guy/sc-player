@@ -1,14 +1,12 @@
-# sc player for macOS (Apple Silicon + Intel: .dmg, .zip) and Linux (x64: .AppImage, .deb), built on GitHub's
-# machines — nobody here has a Mac. Windows is still built locally (npm run dist). The files come out as the run's
-# artifacts and are attached to the release by hand, with latest-mac.yml and latest-linux.yml (the update check).
-#
-# The built-in proxy and the server address are not in git: the repository secrets SC_PROXY_JSON and SC_SERVER_JSON
-# hold proxy.local.json and server.local.json (a build without them simply has neither).
-name: Build macOS and Linux
+# sc player for Windows, macOS (Apple Silicon + Intel: .dmg, .zip) and Linux (x64: .AppImage, .deb), built on GitHub's
+# machines. The files come out as the run's artifacts and are attached to the release by hand, with latest.yml,
+# latest-mac.yml and latest-linux.yml (the update check).
+name: Build
 
 on:
   push:
-    branches: [v2, platforms]
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -24,6 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - os: windows-latest
+            name: windows
           - os: macos-15
             name: macos
           - os: ubuntu-24.04
@@ -40,20 +40,33 @@ jobs:
 
       - run: npm ci
 
-      - name: The built-in proxy and the server address
-        shell: bash
-        env:
-          PROXY_JSON: ${{ secrets.SC_PROXY_JSON }}
-          SERVER_JSON: ${{ secrets.SC_SERVER_JSON }}
-        run: |
-          if [ -n "$PROXY_JSON" ]; then printf '%s' "$PROXY_JSON" > proxy.local.json; echo "proxy: yes"; else echo "proxy: none"; fi
-          if [ -n "$SERVER_JSON" ]; then printf '%s' "$SERVER_JSON" > server.local.json; echo "server: yes"; else echo "server: none"; fi
-
       - run: npm test
 
       - run: node scripts/dist.mjs
 
       # the built app starts and is still running 25 s later (a crash on start fails the run)
+      - name: The app starts (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:SC_NO_COUNT="1"
+          Start-Process -FilePath "dist\win-unpacked\sc player.exe" -RedirectStandardOutput "start.log" -RedirectStandardError "start.log" -WindowStyle Hidden
+          $pid = (Get-Process "sc player").Id
+          Start-Sleep -Seconds 25
+          $running = Get-Process -Id $pid -ErrorAction SilentlyContinue
+          if ($running) {
+            Stop-Process -Id $pid -Force
+            Write-Output "running after 25 s"
+          } else {
+            Write-Output "exited on start"
+            exit 1
+          }
+          Write-Output "--- what it printed (last 80 lines; addresses and logins masked) ---"
+          Get-Content "start.log" -Tail 80 | ForEach-Object { $_ -replace '://[^/@ ]+@', '://***@' -replace '[0-9]{1,3}(\.[0-9]{1,3}){3}', 'x.x.x.x' }
+          Write-Output "--- how long the start took (the app's own log) ---"
+          $logPath = "$env:APPDATA\sc player\logs\main.log"
+          if (Test-Path $logPath) { Select-String -Path $logPath -Pattern "start:" } else { Write-Output "(no start line)" }
+
       - name: The app starts (macOS)
         if: runner.os == 'macOS'
         shell: bash
@@ -89,11 +102,12 @@ jobs:
         with:
           name: sc-player-${{ matrix.name }}
           path: |
+            dist/*.exe
             dist/*.dmg
             dist/*.zip
             dist/*.AppImage
             dist/*.deb
             dist/*.blockmap
-            dist/latest-*.yml
+            dist/*.yml
           if-no-files-found: error
           retention-days: 14

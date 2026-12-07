@@ -15,15 +15,11 @@ export type Route =
   | { name: "albums" }
   | { name: "stations" }
   | { name: "following" }
-  | { name: "inbox" }
-  | { name: "workshop" }
   | { name: "settings" }
-  | { name: "moderation" }
-  | { name: "signin" }
-  | { name: "import" };
+  | { name: "signin" };
 
 /** A sidebar entry: Home, Likes, Playlists, History, Search, or a saved profile ("profile:<id>"). */
-export type Section = "home" | "likes" | "feed" | "playlists" | "history" | "local" | "search" | "albums" | "stations" | "following" | "inbox" | "workshop" | "settings" | "moderation" | "signin" | `profile:${number}`;
+export type Section = "home" | "likes" | "feed" | "playlists" | "history" | "local" | "search" | "albums" | "stations" | "following" | "settings" | "signin" | `profile:${number}`;
 
 interface Entry {
   route: Route;

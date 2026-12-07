@@ -18,8 +18,6 @@ import { useUi } from "@/state/ui";
 import { useNav } from "@/state/nav";
 import { useSettings } from "@/state/settings";
 import { player } from "@/state/player";
-import { room, useRoom } from "@/state/room";
-import { useSocial } from "@/state/social";
 
 export default function Playlist({ id }: { id: string }) {
   const t = useT();
@@ -47,11 +45,6 @@ export default function Playlist({ id }: { id: string }) {
       toast(t.playlistFailed);
     }
   };
-  const joined = useSocial((s) => !!s.status?.profile);
-  // in a listening room, not hosting it: the whole list can be suggested to the host
-  const member = useRoom((s) => !!s.room && s.room.host !== s.me);
-  const openSendPlaylist = useSocial((s) => s.openSendPlaylist);
-
   const copy = async () => {
     if (!p) return;
     setBusy(true);
@@ -143,16 +136,6 @@ export default function Playlist({ id }: { id: string }) {
               {p && !own && (
                 <PaperButton disabled={busy || !p.trackCount} onClick={() => void copy()}>
                   <Icon name="copy" size={16} /> {t.copyToMine}
-                </PaperButton>
-              )}
-              {member && !editing && (
-                <PaperButton disabled={!f.tracks.length} onClick={() => void room.suggestList(f.tracks, f.source).catch(() => toast(t.roomFailed))}>
-                  <Icon name="users" size={16} /> {t.roomSuggestList}
-                </PaperButton>
-              )}
-              {p && local && joined && !editing && (
-                <PaperButton disabled={!p.trackCount} onClick={() => openSendPlaylist(p)}>
-                  <Icon name="send" size={16} /> {t.sendToFriends}
                 </PaperButton>
               )}
               {own && !editing && (

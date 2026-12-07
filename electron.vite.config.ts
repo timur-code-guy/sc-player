@@ -35,39 +35,10 @@ function shortVersion() {
   return `v${major}${patch !== "0" ? `.${minor}.${patch}` : minor !== "0" ? `.${minor}` : ""}`;
 }
 
-/**
- * The built-in proxy (server/README.md): proxy.local.json next to package.json, kept out of git —
- * { "host": "scp.example.com", "port": 443, "username": "…", "password": "…", "secret": "…" } ("secret": the server's
- * SCP_SECRET_HOST, where it asks for the password; "scheme": "http" only for a local test).
- * Without the file the build has no built-in proxy and the setting doesn't show.
- */
-function builtinProxy() {
-  try {
-    const c = JSON.parse(readFileSync("proxy.local.json", "utf8")) as Record<string, unknown>;
-    if (typeof c.host !== "string" || typeof c.username !== "string" || typeof c.password !== "string") return null;
-    return { scheme: c.scheme === "http" ? "http" : "https", host: c.host, port: typeof c.port === "number" ? c.port : 443, username: c.username, password: c.password, secret: typeof c.secret === "string" && /^[\w.-]+$/.test(c.secret) ? c.secret : null };
-  } catch {
-    return null;
-  }
-}
-
-/** sc player's own server (server/README.md): server.local.json next to package.json — { "api": "https://…" }. */
-function serverApi() {
-  try {
-    const c = JSON.parse(readFileSync("server.local.json", "utf8")) as Record<string, unknown>;
-    return typeof c.api === "string" && /^https:\/\/[\w.-]+(:\d+)?$/.test(c.api) ? c.api : null;
-  } catch {
-    return null;
-  }
-}
-
 export default defineConfig({
   main: {
-    // sharp: transformers.js reads images with it; the lyrics worker only hears sound
-    resolve: { alias: { ...shared, sharp: resolve("src/main/lyrics-sync/no-sharp.ts") } },
-    define: { __SC_PROXY__: JSON.stringify(builtinProxy()), __SC_API__: JSON.stringify(serverApi()) },
-    // the words-to-song worker is its own process (src/main/lyrics-sync); onnxruntime-node stays outside (native)
-    build: { rolldownOptions: { input: { index: resolve("src/main/index.ts"), "lyrics-worker": resolve("src/main/lyrics-sync/worker.ts") } } },
+    resolve: { alias: shared },
+    build: { rolldownOptions: { input: { index: resolve("src/main/index.ts") } } },
   },
   preload: {
     resolve: { alias: shared },

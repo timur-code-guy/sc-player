@@ -143,7 +143,7 @@ function update() {
   const { reactiveSky, look } = useSettings.getState().prefs;
   const on = look.design === "studio" ? look.bgReact > 0 && look.bg !== "none" : reactiveSky;
   const s = usePlayer.getState().status;
-  const run = on && s === "playing" && getActivity() === "active";
+  const run = on && s === "playing" && getActivity() !== "hidden";
   if (run && !frame) {
     lastTick = performance.now();
     frame = window.setInterval(tick, 50);

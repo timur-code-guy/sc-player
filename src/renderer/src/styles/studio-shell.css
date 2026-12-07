@@ -148,29 +148,6 @@ html.thin-glass .s-glass {
   border-radius: 4px;
   padding: 1px 5px;
 }
-.s-stat {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  height: 28px;
-  padding: 0 10px;
-  border-radius: var(--r2);
-  font-size: 11.5px;
-  color: var(--muted);
-}
-.s-stat i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #4fc27a;
-}
-.s-stat.off i {
-  background: var(--s-faint);
-}
-.s-stat.bad i {
-  background: #d9645a;
-}
-
 /* ── sidebar ── */
 .s-side {
   display: flex;
@@ -306,8 +283,7 @@ html.thin-glass .s-glass {
 .s-eq.paused i {
   animation-play-state: paused;
 }
-html[data-activity="hidden"] .s-eq i,
-html[data-activity="blurred"] .s-eq i {
+html[data-activity="hidden"] .s-eq i {
   animation-play-state: paused;
 }
 .s-me {

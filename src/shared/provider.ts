@@ -9,9 +9,8 @@ export interface SearchResult {
 }
 
 /**
- * The data layer the UI talks to. Implementations: WebSessionProvider (the SoundCloud website's own api-v2 with the
- * signed-in web session, also used without a session for public profiles) and OfficialApiProvider (api.soundcloud.com
- * with the user's own app credentials). Cursors are opaque to callers.
+ * The data layer the UI talks to. The implementation is WebSessionProvider: SoundCloud's own api-v2 with the
+ * signed-in web session, also used without a session for public content. Cursors are opaque to callers.
  */
 export interface MusicProvider {
   getMe(): Promise<User | null>;

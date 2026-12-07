@@ -4,9 +4,7 @@ import { errorText, useT } from "@/i18n";
 import { looksLikeLink, openLink } from "@/lib/links";
 import { errorCode } from "@/lib/sky";
 import { useUi } from "@/state/ui";
-import { useAuth } from "@/state/auth";
 import { useNav } from "@/state/nav";
-import { unreadTotal, useSocial } from "@/state/social";
 import { getViewValue, setViewValue, subscribeView } from "@/state/viewState";
 import { WindowButtons } from "../chrome/TitleBar";
 import Icon from "../ui/Icon";
@@ -73,41 +71,13 @@ function SearchBox() {
   );
 }
 
-function Status() {
-  const t = useT();
-  const status = useAuth((s) => s.status);
-  const open = useNav((s) => s.open);
-  const [online, setOnline] = useState(navigator.onLine);
-  useEffect(() => {
-    const up = () => setOnline(true);
-    const down = () => setOnline(false);
-    window.addEventListener("online", up);
-    window.addEventListener("offline", down);
-    return () => {
-      window.removeEventListener("online", up);
-      window.removeEventListener("offline", down);
-    };
-  }, []);
-  const signedIn = status?.mode === "session";
-  const kind = !online ? "bad" : signedIn ? "" : "off";
-  return (
-    <button type="button" onClick={() => !signedIn && open("likes", { name: "likes" })} className={`s-stat s-glass ${kind}`} title={signedIn && status.user ? t.signedInAs(status.user.username) : undefined}>
-      <i />
-      {!online ? t.offline : signedIn ? t.connected : t.notSignedIn}
-    </button>
-  );
-}
-
-/** Studio title bar: the mark, back / forward, search, the connection, the inbox bell, the window buttons. */
+/** Studio title bar: the mark, back / forward, search and the window buttons. */
 export default function StudioTitleBar() {
   const t = useT();
   const canBack = useNav((s) => s.stack.length > 0);
   const canForward = useNav((s) => s.ahead.length > 0);
   const back = useNav((s) => s.back);
   const forward = useNav((s) => s.forward);
-  const open = useNav((s) => s.open);
-  const social = useSocial((s) => !!s.status?.available);
-  const unread = useSocial((s) => unreadTotal(s.unread) + (s.friends?.incoming.length ?? 0));
   return (
     <header className="s-tb">
       <div className="s-brand">
@@ -124,13 +94,6 @@ export default function StudioTitleBar() {
       </div>
       <SearchBox />
       <div className="ml-auto flex h-full items-center gap-1.5">
-        <Status />
-        {social && (
-          <button type="button" className="s-ib s-glass !h-[30px] !w-[30px]" onClick={() => open("inbox", { name: "inbox" })} aria-label={t.inbox} title={t.inbox}>
-            <Icon name="bell" size={14} />
-            {unread > 0 && <span className="dot" />}
-          </button>
-        )}
         <div className="ml-1 h-full">
           <WindowButtons />
         </div>

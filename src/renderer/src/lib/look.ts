@@ -163,7 +163,7 @@ async function update() {
   if (next === source) return;
   source = next;
   const mine = ++job;
-  // a fixed accent (a workshop theme can set one) wins over the picture's; the background still takes its colours
+  // a fixed accent wins over the picture's; the background still takes its colours
   const fixed = hexRgb(look.accent);
   const done = (p: Palette) => mine === job && apply(fixed ? { ...p, accent: fixed } : p);
   if (!picture) return done(DEFAULT);

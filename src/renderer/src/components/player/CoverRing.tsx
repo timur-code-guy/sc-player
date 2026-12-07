@@ -94,7 +94,7 @@ export default function CoverRing({ size }: { size: number }) {
       }
     };
     const sync = () => {
-      const run = usePlayer.getState().status === "playing" && getActivity() === "active";
+      const run = usePlayer.getState().status === "playing" && getActivity() !== "hidden";
       if (run && !timer) timer = window.setInterval(draw, 33);
       if (!run && timer) {
         window.clearInterval(timer);

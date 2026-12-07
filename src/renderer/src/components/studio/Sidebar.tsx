@@ -5,13 +5,10 @@ import { shortVersion } from "@/lib/format";
 import { unpin, unsaveProfile } from "@/lib/links";
 import { useSystem } from "@/lib/system";
 import { useAuth } from "@/state/auth";
-import { useModRoles } from "@/lib/moderation";
 import { useLikes } from "@/state/likes";
-import { useLyricsQueue } from "../settings/LyricsReview";
 import { useNav, type Route, type Section } from "@/state/nav";
 import { usePlayer } from "@/state/player";
 import { useSettings } from "@/state/settings";
-import { unreadTotal, useSocial } from "@/state/social";
 import { useUi } from "@/state/ui";
 import PlaylistCover from "../playlists/PlaylistCover";
 import Icon, { type IconName } from "../ui/Icon";
@@ -26,19 +23,6 @@ function Nav({ section, route, icon, children, count, badge }: { section: Sectio
       <span className="truncate">{children}</span>
       {badge ? <span className="u">{badge > 99 ? "99+" : badge}</span> : count ? <span className="n">{count.toLocaleString(numberLocale())}</span> : null}
     </button>
-  );
-}
-
-/** The lyrics moderator's tab, with how many lyrics wait: only with a key that may review them (Settings → Messenger). */
-function ModerationNav() {
-  const t = useT();
-  const roles = useModRoles();
-  const waiting = useLyricsQueue(roles.lyrics).data?.length ?? 0;
-  if (!roles.lyrics) return null;
-  return (
-    <Nav section="moderation" route={{ name: "moderation" }} icon="shield" badge={waiting}>
-      {t.moderation}
-    </Nav>
   );
 }
 
@@ -126,7 +110,6 @@ function Pinned() {
 function Me() {
   const t = useT();
   const status = useAuth((s) => s.status);
-  const code = useSocial((s) => s.status?.profile?.code);
   const appearance = useUi((s) => s.appearance);
   const setAppearance = useUi((s) => s.setAppearance);
   const open = useNav((s) => s.open);
@@ -139,7 +122,7 @@ function Me() {
       {user ? (
         <div className="min-w-0 flex-1">
           <div className="t truncate">{user.username}</div>
-          <div className="s truncate">{code ?? "SoundCloud"}</div>
+          <div className="s truncate">SoundCloud</div>
         </div>
       ) : (
         <button type="button" onClick={() => open("signin", { name: "signin" })} className="min-w-0 flex-1 text-left">
@@ -169,8 +152,6 @@ export default function StudioSidebar() {
   const user = status?.mode === "session" ? status.user : null;
   const localLikes = useSettings((s) => s.prefs.localLikes);
   const likedCount = useLikes((s) => (s.ready ? s.ids.size : null));
-  const social = useSocial((s) => !!s.status?.available);
-  const unread = useSocial((s) => unreadTotal(s.unread) + (s.friends?.incoming.length ?? 0));
   const update = useSystem((s) => s.update);
   const open = useNav((s) => s.open);
 
@@ -185,16 +166,6 @@ export default function StudioSidebar() {
       <Nav section="feed" route={{ name: "feed" }} icon="feed">
         {t.feed}
       </Nav>
-      {social && (
-        <>
-          <Nav section="inbox" route={{ name: "inbox" }} icon="inbox" badge={unread}>
-            {t.inbox}
-          </Nav>
-          <Nav section="workshop" route={{ name: "workshop" }} icon="brush">
-            {t.workshop}
-          </Nav>
-        </>
-      )}
       <div className="s-sect s-lbl">{t.library}</div>
       <Nav section="likes" route={{ name: "likes" }} icon="heart" count={localLikes ? likedCount : user?.likesCount}>
         {t.likedTracks}
@@ -229,10 +200,9 @@ export default function StudioSidebar() {
           {t.updateBanner(shortVersion(update.version))}
         </button>
       )}
-      {/* Settings stands on its own line right above who you are, at the bottom (a moderator's tab over it) */}
+      {/* Settings stands on its own line right above who you are, at the bottom */}
       <div className="mt-auto pt-2">
         <div className="mb-2">
-          <ModerationNav />
           <Nav section="settings" route={{ name: "settings" }} icon="settings">
             {t.settings}
           </Nav>

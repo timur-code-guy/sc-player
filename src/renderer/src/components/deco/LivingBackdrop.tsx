@@ -251,7 +251,7 @@ function LiquidField({ react, onReady }: { react: number; onReady: () => void })
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const target = playingNow() ? 1 : 0;
-      pace = getActivity() === "active" ? pace + (target - pace) * Math.min(1, dt / 0.18) : target;
+      pace = getActivity() !== "hidden" ? pace + (target - pace) * Math.min(1, dt / 0.18) : target;
       if (Math.abs(target - pace) < 0.01) pace = target;
       time += dt * pace;
       fade = Math.min(1, fade + dt / 1.2);
@@ -275,7 +275,7 @@ function LiquidField({ react, onReady }: { react: number; onReady: () => void })
     let timer = 0;
     const tick = () => {
       draw();
-      const moving = playingNow() && getActivity() === "active";
+      const moving = playingNow() && getActivity() !== "hidden";
       if (!moving && fade >= 1 && settled()) stop();
     };
     const start = () => {
@@ -287,7 +287,7 @@ function LiquidField({ react, onReady }: { react: number; onReady: () => void })
       window.clearInterval(timer);
       timer = 0;
     };
-    const sync = () => (getActivity() === "active" && (playingNow() || !settled()) ? start() : draw());
+    const sync = () => (getActivity() !== "hidden" && (playingNow() || !settled()) ? start() : draw());
     draw();
     sync();
     readyRef.current();

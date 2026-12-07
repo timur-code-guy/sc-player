@@ -6,7 +6,7 @@ import { log } from "./log";
 
 /**
  * "Listening to sc player" on the Discord profile (Settings → Notifications): the track, artist, cover and time, sent
- * to the Discord app on this computer over its local pipe — nothing goes through sc player's server. Discord closed or
+ * to the Discord app on this computer over its local pipe. Discord closed or
  * started later: tried again every 15 s, quietly. Paused or stopped: the status is cleared, as music apps do.
  */
 const CLIENT_ID = "1565037878671843408";
@@ -176,7 +176,7 @@ function activity(info: PlayerInfo): object | null {
     state: field(t.artist || "Unknown artist"),
     ...(start ? { timestamps: { start, ...(end ? { end } : {}) } } : {}),
     ...(cover ? { assets: { large_image: cover, large_text: field(t.title) } } : {}),
-    buttons: [...(link ? [{ label: "Listen on SoundCloud", url: link }] : []), { label: "Get sc player", url: "https://github.com/waterlilo/sc-player/releases/latest" }],
+    buttons: [...(link ? [{ label: "Listen on SoundCloud", url: link }] : []), { label: "Get sc player", url: "https://github.com/timur-code-guy/sc-player/releases/latest" }],
   };
 }
 

@@ -1,10 +1,16 @@
 {
   "name": "sc-player",
   "productName": "sc player",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": true,
   "description": "sc player — a SoundCloud desktop client for Windows, macOS and Linux",
   "author": "waterlil",
+  "contributors": [
+    {
+      "name": "timur-code-guy",
+      "url": "https://github.com/timur-code-guy/sc-player"
+    }
+  ],
   "license": "GPL-3.0-only",
   "main": "out/main/index.js",
   "type": "module",
@@ -28,7 +34,6 @@
     "@fontsource/rubik-wet-paint": "5.3.0",
     "@fontsource/space-grotesk": "5.3.0",
     "@fontsource/special-elite": "5.3.0",
-    "@huggingface/transformers": "4.3.1",
     "@tailwindcss/vite": "4.3.3",
     "@tanstack/react-query": "5.104.2",
     "@tanstack/react-virtual": "3.14.19",
@@ -74,13 +79,9 @@
     "files": [
       "out/**/*",
       "resources/**/*",
-      "package.json",
-      "!node_modules/onnxruntime-node/{lib,script}/**"
+      "package.json"
     ],
     "asar": true,
-    "asarUnpack": [
-      "node_modules/onnxruntime-node/bin/**"
-    ],
     "extraResources": [
       {
         "from": "LICENSE",
@@ -109,9 +110,7 @@
       "files": [
         "out/**/*",
         "resources/**/*",
-        "package.json",
-        "!node_modules/onnxruntime-node/{lib,script}/**",
-        "!node_modules/onnxruntime-node/bin/napi-v6/{win32,linux}/**"
+        "package.json"
       ]
     },
     "dmg": {
@@ -141,11 +140,7 @@
       "files": [
         "out/**/*",
         "resources/**/*",
-        "package.json",
-        "!node_modules/onnxruntime-node/{lib,script}/**",
-        "!node_modules/onnxruntime-node/bin/napi-v6/{darwin,linux}/**",
-        "!node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**",
-        "!node_modules/onnxruntime-node/bin/napi-v6/win32/x64/{DirectML.dll,dxcompiler.dll,dxil.dll}"
+        "package.json"
       ]
     },
     "nsis": {
@@ -163,8 +158,8 @@
       ],
       "executableName": "sc-player",
       "category": "Audio",
-      "synopsis": "A SoundCloud player: no ads, lyrics word by word, friends to listen with",
-      "maintainer": "waterlilo <https://github.com/waterlilo/sc-player>",
+      "synopsis": "A SoundCloud player: no ads, lyrics word by word",
+      "maintainer": "waterlilo <https://github.com/waterlilo/sc-player>, timur-code-guy <https://github.com/timur-code-guy/sc-player>",
       "desktop": {
         "entry": {
           "Name": "sc player",
@@ -175,15 +170,13 @@
       "files": [
         "out/**/*",
         "resources/**/*",
-        "package.json",
-        "!node_modules/onnxruntime-node/{lib,script}/**",
-        "!node_modules/onnxruntime-node/bin/napi-v6/{win32,darwin}/**",
-        "!node_modules/onnxruntime-node/bin/napi-v6/linux/arm64/**"
+        "package.json"
       ]
     },
     "electronLanguages": [
       "en-US",
-      "ru"
+      "ru",
+      "uk"
     ],
     "compression": "maximum",
     "toolsets": {
@@ -194,13 +187,12 @@
     },
     "publish": {
       "provider": "github",
-      "owner": "waterlilo",
+      "owner": "timur-code-guy",
       "repo": "sc-player"
     }
   },
   "dependencies": {
     "mediabunny": "^1.62.1",
-    "music-metadata": "12.2.1",
-    "onnxruntime-node": "1.30.0"
+    "music-metadata": "12.2.1"
   }
 }

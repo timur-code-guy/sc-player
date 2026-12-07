@@ -9,9 +9,7 @@ import { isLocalTrack, type Playlist, type Track } from "@shared/types";
 import { useAuth } from "@/state/auth";
 import { toggleLike, useLikes } from "@/state/likes";
 import { player, substituteFor, useSubs } from "@/state/player";
-import { useRoom } from "@/state/room";
 import { useSettings } from "@/state/settings";
-import { useSocial } from "@/state/social";
 import { useUi } from "@/state/ui";
 import Icon, { type IconName } from "../ui/Icon";
 
@@ -61,10 +59,6 @@ export default function TrackMenu() {
   const ownList = shown && canEdit(shown) ? shown : null;
   const likes = useLikes((s) => s.ids);
   const openPicker = useUi((s) => s.openPicker);
-  const canSend = useSocial((s) => !!s.status?.profile);
-  const openSend = useSocial((s) => s.openSend);
-  /** null out of a room; in one, whether this app is its host */
-  const roomHost = useRoom((s) => (s.room ? s.room.host === s.me : null));
 
   /** For a protected track: try another found upload, open the one that plays, or switch substitution for it. */
   const substituteItems = (tr: Track): { icon: IconName; label: string; run: () => void }[] => {
@@ -82,20 +76,12 @@ export default function TrackMenu() {
       { icon: "block", label: t.dontSubstitute, run: () => player.setSubstitute(tr, false) },
     ];
   };
-  // in a listening room the queue is the room's: the host adds to it, the others suggest
   const queueItems: { icon: IconName; label: string; run: () => void }[] = !track
     ? []
-    : roomHost === null
-      ? [
-          { icon: "playNext", label: t.playNext, run: () => player.playNext(track) },
-          { icon: "queue", label: t.addToQueue, run: () => player.addToQueue(track) },
-        ]
-      : roomHost
-        ? [
-            { icon: "playNext", label: t.roomPlayNext, run: () => player.playNext(track) },
-            { icon: "queue", label: t.roomAddToQueue, run: () => player.addToQueue(track) },
-          ]
-        : [{ icon: "users", label: t.roomSuggest, run: () => player.addToQueue(track) }];
+    : [
+        { icon: "playNext", label: t.playNext, run: () => player.playNext(track) },
+        { icon: "queue", label: t.addToQueue, run: () => player.addToQueue(track) },
+      ];
   const fromOwnList: { icon: IconName; label: string; run: () => void }[] =
     track && ownList
       ? [
@@ -113,8 +99,7 @@ export default function TrackMenu() {
   const localItems: { icon: IconName; label: string; run: () => void; danger?: boolean }[] = !track
     ? []
     : [
-        // a room can't play it (nobody else has the file)
-        ...(roomHost === null ? queueItems : []),
+        ...queueItems,
         ...(localLikes ? [{ icon: "heart" as IconName, label: likes.has(track.id) ? t.unlike : t.like, run: () => void toggleLike(track) }] : []),
         { icon: "plus", label: t.addToPlaylist, run: () => openPicker(track) },
         ...fromOwnList,
@@ -136,7 +121,6 @@ export default function TrackMenu() {
         // playlists of your own: on SoundCloud signed in, on this computer otherwise
         { icon: "plus" as IconName, label: t.addToPlaylist, run: () => openPicker(track) },
         ...fromOwnList,
-        ...(canSend ? [{ icon: "send" as IconName, label: t.sendToFriends, run: () => openSend(track) }] : []),
         { icon: "play", label: t.goToTrack, run: () => go({ name: "track", id: track.id }) },
         { icon: "user", label: t.goToArtist, run: () => go({ name: "profile", userId: track.user.id }) },
         {

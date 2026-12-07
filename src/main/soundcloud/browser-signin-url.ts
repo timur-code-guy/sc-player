@@ -6,16 +6,6 @@ export const PROTOCOL = "scplayer";
  */
 export const TOKEN = /^[\x21-\x7e]{8,4096}$/;
 
-/** The code from a friend link (`scplayer://friend/SKY-XXXXX`) among arguments, if there is one. */
-export function parseFriendFromArgs(argv: string[]): string | null {
-  for (const arg of argv) {
-    if (!arg.toLowerCase().startsWith(`${PROTOCOL}://friend/`)) continue;
-    const code = arg.slice(`${PROTOCOL}://friend/`.length).replace(/\/+$/, "").toUpperCase();
-    if (/^SKY-[2-9A-HJ-NP-Z]{5}$/.test(code)) return code;
-  }
-  return null;
-}
-
 /** The token from a `scplayer://signin?token=…` link among arguments, if there is one. */
 export function parseTokenFromArgs(argv: string[], onLog?: (msg: string) => void): string | null {
   for (const arg of argv) {

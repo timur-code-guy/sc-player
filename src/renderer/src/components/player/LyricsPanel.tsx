@@ -1,18 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { largestMove } from "@shared/fitTiming";
-import type { Lyrics, LyricsHit, SyncRequest, Track } from "@shared/types";
+import type { Lyrics, LyricsHit, Track } from "@shared/types";
 import { useT } from "@/i18n";
 import { duration } from "@/lib/format";
 import { currentTime } from "@/audio/engine";
-import { syncLyrics, useLyricsSync } from "@/lib/lyricsSync";
 import { call } from "@/lib/sky";
-import { holdTrack, player, useCurrentTrack, usePlayer, usePosition, useStreamTrack } from "@/state/player";
-import { ask } from "@/state/dialog";
-import { useNav } from "@/state/nav";
-import { useSettings } from "@/state/settings";
-import { useSocial } from "@/state/social";
+import { holdTrack, player, useCurrentTrack, usePosition } from "@/state/player";
 import { useUi } from "@/state/ui";
 import { IconButton } from "../ui/Buttons";
 import MarkerEdge from "../deco/MarkerEdge";
@@ -25,25 +19,21 @@ const SOURCES = {
   betterlyrics: { name: "Better Lyrics", url: "https://betterlyrics.org" },
   unison: { name: "Unison · Better Lyrics", url: "https://betterlyrics.org" },
   own: { name: "", url: "" },
-  community: { name: "", url: "" },
 } as const;
 
 /** Where the words came from, with a link to it (Better Lyrics asked for one), and how they are timed. */
-export function LyricsSource({ lyrics, syncing = false }: { lyrics: Lyrics | null | undefined; syncing?: boolean }) {
+export function LyricsSource({ lyrics }: { lyrics: Lyrics | null | undefined }) {
   const t = useT();
   const src = SOURCES[lyrics?.source ?? "lrclib"];
   const byWord = !!lyrics?.synced?.some((l) => (l.words?.length ?? 0) > 1);
   return (
     <>
-      {syncing ? (lyrics?.synced?.length ? t.lyricsChecking : t.lyricsSyncing) : lyrics?.aligned ? t.lyricsAligned : lyrics?.synced?.length ? (byWord ? t.syncedByWord : t.syncedByLine) : t.lyricsWord}
-      {!syncing && lyrics?.fitted && `, ${Math.abs(lyrics.fitted.scale - 1) < 0.005 ? t.lyricsShifted(lyrics.fitted.shift) : t.lyricsStretched(lyrics.fitted.scale)}`}
+      {lyrics?.synced?.length ? (byWord ? t.syncedByWord : t.syncedByLine) : t.lyricsWord}
       {" · "}
       {src.url ? (
         <button type="button" className="underline-offset-2 hover:text-text hover:underline" onClick={() => void call("shell:open", src.url)}>
           {src.name}
         </button>
-      ) : lyrics?.source === "community" ? (
-        t.lyricsBy(lyrics.by || t.someone)
       ) : (
         t.lyricsOwnSource
       )}
@@ -51,35 +41,13 @@ export function LyricsSource({ lyrics, syncing = false }: { lyrics: Lyrics | nul
   );
 }
 
-function SuggestLinkBody({ track }: { track: Track }) {
-  const t = useT();
-  const { state, busy, send } = useSuggestion(track);
-  if (state === "pending" || state === "approved") return <> · {t.suggestState[state]}</>;
-  return (
-    <>
-      {" · "}
-      <button type="button" disabled={busy} onClick={() => void send()} className="underline-offset-2 hover:text-text hover:underline disabled:opacity-50">
-        {state === "replaced" ? t.suggestAgain : t.suggestLyrics}
-      </button>
-    </>
-  );
-}
-
-/** By my own timed words: "Suggest for everyone" (sent for the moderator), or how the ones sent are doing. */
-export function SuggestLink({ track, lyrics }: { track: Track; lyrics: Lyrics | null | undefined }) {
-  const available = useSocial((s) => !!s.status?.available);
-  if (!available || lyrics?.source !== "own" || !lyrics.synced?.length) return null;
-  return <SuggestLinkBody track={track} />;
-}
-
 /** The panel's footer: the source of the words on show. */
 function PanelCredit({ track }: { track: Track }) {
-  const q = useShownLyrics(track);
+  const q = useLyrics(track);
   if (!q.data) return null;
   return (
     <p className="px-4 py-2 font-type text-[0.65rem] text-muted/70">
-      <LyricsSource lyrics={q.data} syncing={q.syncing} />
-      <SuggestLink track={track} lyrics={q.data} />
+      <LyricsSource lyrics={q.data} />
     </p>
   );
 }
@@ -95,69 +63,6 @@ export function useLyrics(track: Track | null) {
     staleTime: Infinity,
     retry: 1,
   });
-}
-
-/** What Auto-sync is asked for these words in this upload: plain words to place, or a source's lines to check. */
-function syncRequest(l: Lyrics | null | undefined, soundId: number): SyncRequest | null {
-  if (!l) return null;
-  // words timed by hand (one's own, or someone's approved ones) are kept as they are
-  if ((l.source === "own" || l.source === "community") && l.synced?.length) return null;
-  const timed = l.synced?.filter((x) => x.text.trim()) ?? [];
-  const words = timed.length ? timed.map((x) => x.text).join("\n") : l.plain;
-  if (!words) return null;
-  return { trackId: soundId, source: l.source ?? "lrclib", lyricsId: l.id, plain: words, ...(timed.length ? { times: timed.map((x) => x.t) } : {}) };
-}
-const syncKey = (q: SyncRequest | null, model: string | undefined) => ["lyricsSync", model, q?.trackId, q?.source, q?.lyricsId, q?.plain] as const;
-
-/**
- * The words as shown, with Auto-sync on (Settings → Lyrics; lib/lyricsSync), matched against the track that is streamed
- * — a replacement upload when there is one: plain words become synced lines, and a source's synced lines made for
- * another upload (a longer intro) are moved to fit this one when they all run early or late by the same amount.
- */
-export function useShownLyrics(track: Track | null) {
-  const q = useLyrics(track);
-  const sound = useStreamTrack(track);
-  const on = useSettings((s) => s.prefs.autoSyncLyrics);
-  const ready = useLyricsSync((s) => s.status?.model === "ready");
-  const model = useLyricsSync((s) => s.status?.name);
-  const l = q.data;
-  const req = on && ready && sound ? syncRequest(l, sound.id) : null;
-  const sync = useQuery({
-    enabled: !!req,
-    queryKey: syncKey(req, model),
-    queryFn: ({ signal }) => syncLyrics(req!, signal),
-    staleTime: Infinity,
-    retry: false,
-  });
-  useSyncNext(on && ready && !!req && !sync.isFetching, model);
-  let data = l;
-  const r = req ? sync.data : null;
-  if (l && r && "lines" in r) data = { ...l, synced: r.lines, aligned: true };
-  // moving lines by under a second is how exactly the sound is measured, not a different upload
-  else if (l?.synced && r && "shift" in r && largestMove(r, (sound?.durationMs ?? 0) / 1000) >= 1) {
-    const at = (t: number) => r.scale * t + r.shift;
-    data = { ...l, fitted: r, synced: l.synced.map((x) => ({ ...x, t: at(x.t), ...(x.words ? { words: x.words.map((w) => ({ ...w, t: at(w.t), end: at(w.end) })) } : {}) })) };
-  }
-  return { ...q, data, syncing: !!req && sync.isFetching };
-}
-
-/**
- * While the words are on screen and this track is done, the next one in the queue is prepared: its words fetched and
- * synced, so they are ready when it starts. Not for a replacement upload (which one plays is decided when it starts).
- */
-function useSyncNext(go: boolean, model: string | undefined) {
-  const qc = useQueryClient();
-  const next = usePlayer((s) => s.queue[s.index + 1] ?? null);
-  useEffect(() => {
-    if (!go || !next || next.playability !== "ok") return;
-    const stop = new AbortController();
-    void (async () => {
-      const l = await qc.fetchQuery({ queryKey: key(next.id), queryFn: () => lyricsOf(next), staleTime: Infinity });
-      const req = syncRequest(l, next.id);
-      if (req && !stop.signal.aborted) await qc.prefetchQuery({ queryKey: syncKey(req, model), queryFn: ({ signal }) => syncLyrics(req, signal), staleTime: Infinity });
-    })().catch(() => undefined);
-    return () => stop.abort();
-  }, [go, next, qc, model]);
 }
 
 /** Synced words: the line being sung is lit and kept in view; a click on a line jumps there. */
@@ -198,7 +103,7 @@ const lrcTime = (t: number) => `[${String(Math.floor(t / 60)).padStart(2, "0")}:
 
 /** Words as the user would type them back: timed lines in LRC form ("[01:23.45] …"), else plain lines. */
 function asText(l: Lyrics): string {
-  return l.synced?.length && !l.aligned ? l.synced.map((x) => `${lrcTime(x.t)} ${x.text}`).join("\n") : (l.plain ?? "");
+  return l.synced?.length ? l.synced.map((x) => `${lrcTime(x.t)} ${x.text}`).join("\n") : (l.plain ?? "");
 }
 
 /** The lines of pasted words, without any times they carry. */
@@ -312,56 +217,6 @@ function TapSync({ trackId, lines, onCancel, onDone }: { trackId: number; lines:
   );
 }
 
-/**
- * Sends my timed words for the moderator, and how the last ones sent for this track are doing. Without a friend code
- * (the server knows nobody to sign them with) it leads to the Inbox to get one.
- */
-function useSuggestion(track: Track) {
-  const t = useT();
-  const client = useQueryClient();
-  const toast = useUi((s) => s.showToast);
-  const profile = useSocial((s) => s.status?.profile ?? null);
-  const q = useQuery({ queryKey: ["lyrics-suggestion", track.id], queryFn: () => call("lyrics:suggestion", track.id), staleTime: 60_000, enabled: !!profile });
-  const [busy, setBusy] = useState(false);
-  const state = profile ? (q.data ?? "") : "";
-
-  const send = async () => {
-    if (!profile) {
-      toast(t.suggestNeedsCode);
-      useUi.setState({ fullOpen: false });
-      useNav.getState().open("inbox", { name: "inbox" });
-      return;
-    }
-    if (!(await ask(t.suggestConfirm(profile.name || profile.code), t.suggestSend))) return;
-    setBusy(true);
-    try {
-      client.setQueryData(["lyrics-suggestion", track.id], await call("lyrics:suggest", { trackId: track.id, artist: track.artist, title: track.title, durationMs: track.durationMs }));
-      toast(t.suggestSent);
-    } catch {
-      toast(t.serverOffline);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { state, busy, send };
-}
-
-/** My timed words, sent for the moderator: once approved, everyone sees them for this track, with my name. */
-function SuggestLyrics({ track }: { track: Track }) {
-  const t = useT();
-  const { state, busy, send } = useSuggestion(track);
-  return (
-    <div className="mt-3 flex items-center justify-between gap-3 rounded-md bg-white/[0.03] px-3 py-2">
-      <span className="min-w-0 text-xs text-muted">{state ? t.suggestState[state] : t.suggestHint}</span>
-      {state !== "pending" && (
-        <button type="button" disabled={busy} onClick={() => void send()} className="s-btn shrink-0">
-          {state === "approved" || state === "replaced" ? t.suggestAgain : t.suggestLyrics}
-        </button>
-      )}
-    </div>
-  );
-}
-
 /** The user's own words for a track: pasted here, kept on this computer, shown instead of anything found. */
 function OwnWords({ track, onDone }: { track: Track; onDone: () => void }) {
   const t = useT();
@@ -373,7 +228,6 @@ function OwnWords({ track, onDone }: { track: Track; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [tapping, setTapping] = useState(false);
-  const available = useSocial((s) => !!s.status?.available);
   // while the words are being written or timed, the track stays (it doesn't move on to the next one at its end)
   useEffect(() => (open || tapping ? holdTrack() : undefined), [open, tapping]);
   useEffect(() => void (open && keepDraft(track.id, { text })), [track.id, open, text]);
@@ -428,7 +282,6 @@ function OwnWords({ track, onDone }: { track: Track; onDone: () => void }) {
         />
       </label>
       {failed && <p className="mt-2 text-sm text-muted">{t.lyricsOffline}</p>}
-      {mine && !!current?.synced?.length && available && <SuggestLyrics track={track} />}
       <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
         <button type="button" disabled={busy || linesOf(text).length < 2} onClick={() => setTapping(true)} className="s-btn mr-auto" title={t.tapSyncTitle}>
           {t.tapSync}
@@ -518,7 +371,7 @@ export function ManualSearch({ track, onDone }: { track: Track; onDone: () => vo
 function Body({ track }: { track: Track }) {
   const t = useT();
   const [searching, setSearching] = useState(false);
-  const q = useShownLyrics(track);
+  const q = useLyrics(track);
   const l = q.data;
 
   return (

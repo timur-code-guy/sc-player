@@ -136,16 +136,7 @@ export function keepImport(url: string): { file: string; type: "video" } {
   return { file, type: "video" };
 }
 
-/** The size of the current own background (to know whether it fits the workshop); 0 when there is none. */
-export function backgroundSize(file: string): number {
-  try {
-    return NAME.test(file) ? statSync(join(folder(), file)).size : 0;
-  } catch {
-    return 0;
-  }
-}
-
-/** A background that came from elsewhere (a workshop theme): replaces the current one, like a picked file. */
+/** A background that came from elsewhere (a converted video): replaces the current one, like a picked file. */
 export function saveBackground(data: Buffer, ext: string): { file: string; type: "image" | "video" } {
   const e = `.${ext.toLowerCase().replace(/^\./, "")}`;
   const type = VIDEO.includes(e) ? "video" : IMAGE.includes(e) ? "image" : null;

@@ -35,7 +35,7 @@ export const STUDIO_ICONS: Record<string, { fill?: string; stroke?: string }> = 
   playlists: { stroke: `M4 6.5h11M4 12h11M4 17.5h7${circle(17.5, 17, 2.5)}M20 17V7.5l1.5.8` },
   list: { stroke: "M4 6.5h16M4 12h16M4 17.5h10" },
   user: { stroke: `${circle(12, 8.5, 3.5)}M5 19.5a7 7 0 0 1 14 0` },
-  crown: { stroke: "M4 17.5 3 7.5l5 4 4-6.5 4 6.5 5-4-1 10ZM4.5 20.5h15" },
+
   users: { stroke: `${circle(9, 8.5, 3.2)}M3 19.5a6 6 0 0 1 12 0M16 5.5a3.2 3.2 0 0 1 0 6.2M21 19.5a6 6 0 0 0-3.5-5.4` },
   external: { stroke: "M14 5h5v5M19 5l-8 8M17 13.5V18a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4.5" },
   settings: {
@@ -47,16 +47,15 @@ export const STUDIO_ICONS: Record<string, { fill?: string; stroke?: string }> = 
   lyrics: { stroke: "M4 6.5h10M4 12h16M4 17.5h12" },
   feed: { stroke: "M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14", fill: circle(6, 18, 1.1) },
   home: { stroke: "M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z" },
-  inbox: { stroke: "M4 13.5 6.5 5h11l2.5 8.5V19H4zM4 13.5h4.5l1.5 2.5h4l1.5-2.5H20" },
-  send: { stroke: "M20.5 3.5 10 14M20.5 3.5 14 20.5l-4-6.5-6.5-4z" },
+
   brush: { stroke: "M14.5 4.5 19.5 9.5 11 18l-5-5zM6 13c-2 0-3 1.5-3 3.5S2 20 2 20s3 .5 5-1 2-3.5 2-3.5" },
   copy: { stroke: `${rect(8, 8, 11, 11, 1.5)}M5 15.5V6.5A1.5 1.5 0 0 1 6.5 5h9` },
   check: { stroke: "m5 12.5 4.5 4.5L19 7.5" },
-  shield: { stroke: "M12 3.5 19 6.1v5.4c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6.1zM8.8 12l2.3 2.3 4.2-4.6" },
+
   expand: { stroke: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" },
   collapse: { stroke: "M4 14h6v6M20 10h-6V4" },
   grip: { fill: `${circle(9, 6.5, 1.2)}${circle(15, 6.5, 1.2)}${circle(9, 12, 1.2)}${circle(15, 12, 1.2)}${circle(9, 17.5, 1.2)}${circle(15, 17.5, 1.2)}` },
-  bell: { stroke: "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2 2 0 0 0 4 0" },
+
   disc: { stroke: `${circle(12, 12, 8)}${circle(12, 12, 2.2)}` },
   radio: { stroke: `${rect(4, 9, 16, 11, 1.5)}M8 9l9-5${circle(9, 14.5, 2)}` },
   device: { stroke: `${rect(3, 5, 13, 9.5, 1.2)}M7 18.5h5M9.5 14.5v4${rect(18, 8.5, 3.2, 10.5, 0.8)}` },

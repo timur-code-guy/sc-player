@@ -3,9 +3,6 @@ import { PREFS_DEFAULTS, type AppInfo, type HotkeyAction, type NetCheck } from "
 import Appearance from "@/components/settings/Appearance";
 import Equalizer from "@/components/settings/Equalizer";
 import HotkeyRecorder from "@/components/settings/HotkeyRecorder";
-import LyricsSync from "@/components/settings/LyricsSync";
-import Messenger from "@/components/settings/Messenger";
-import SyncAccount from "@/components/settings/SyncAccount";
 import { Choice, Row, Section, Slider, Toggle } from "@/components/settings/Controls";
 import { MarkerButton, PaperButton } from "@/components/ui/Buttons";
 import Tabs from "@/components/ui/Tabs";
@@ -21,7 +18,7 @@ import { useSettings } from "@/state/settings";
 import { useUi } from "@/state/ui";
 import { useViewState } from "@/state/viewState";
 
-const RELEASES = "https://github.com/waterlilo/sc-player/releases/latest";
+const RELEASES = "https://github.com/timur-code-guy/sc-player/releases/latest";
 
 function OutputDevice() {
   const t = useT();
@@ -143,97 +140,7 @@ function Updates({ info }: { info: AppInfo | null }) {
   );
 }
 
-const ZAPRET_GUIDE = "https://github.com/Flowseal/zapret-discord-youtube/issues/7449";
-const REPO = "https://github.com/waterlilo/sc-player";
-const PROXY_RE = /^(?:(https?|socks[45]?):\/\/)?(?:[^@/\s]*@)?([\w.-]+|\[[0-9a-f:]+\]):(\d{1,5})\/?$/i;
-
-/** Proxy: Windows settings / none / an address; an HTTP proxy's username and password (kept encrypted by main). */
-function Proxy() {
-  const t = useT();
-  const proxy = useSettings((s) => s.prefs.proxy);
-  const setPref = useSettings((s) => s.setPref);
-  const toast = useUi((s) => s.showToast);
-  const [url, setUrl] = useState(proxy.url);
-  const [user, setUser] = useState(proxy.username);
-  const [password, setPassword] = useState("");
-  const [hasPassword, setHasPassword] = useState(false);
-  // sc player's own proxy is offered only when the build carries one
-  const [builtin, setBuiltin] = useState(false);
-  const [route, setRoute] = useState<"own" | "ours" | null>(null);
-  useEffect(() => {
-    void call("proxy:hasPassword").then(setHasPassword);
-    void call("app:info").then((i) => {
-      setBuiltin(i.builtinProxy);
-      setRoute(i.proxyRoute);
-    });
-  }, [proxy.mode]);
-  // without sc player's proxy in the build "auto" is just Windows settings
-  const mode = proxy.mode === "auto" && !builtin ? "system" : proxy.mode;
-  const valid = PROXY_RE.test(url.trim());
-  const socks = /^socks/i.test(url.trim());
-
-  const save = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!valid) return;
-    if (password) setHasPassword(await call("proxy:setPassword", password));
-    setPassword("");
-    setPref("proxy", { ...proxy, mode: "custom", url: url.trim(), username: user.trim() });
-    toast(t.saved);
-  };
-
-  return (
-    <>
-      <Row label={t.proxy} hint={t.proxyHint} wide>
-        <Choice
-          label={t.proxy}
-          value={mode}
-          options={[
-            ...(builtin ? [["auto", t.proxyAuto] as ["auto", string]] : []),
-            ["system", t.proxySystem],
-            ["direct", t.proxyDirect],
-            ...(builtin || proxy.mode === "builtin" ? [["builtin", t.proxyBuiltin] as ["builtin", string]] : []),
-            ["custom", t.proxyCustom],
-          ]}
-          onChange={(mode) => setPref("proxy", { ...proxy, mode })}
-        />
-      </Row>
-      {mode === "auto" && <p className="px-3 pb-2 text-sm text-muted">{route === "ours" ? t.proxyAutoOurs : t.proxyAutoOwn}</p>}
-      {proxy.mode === "builtin" && <p className="px-3 pb-2 text-sm text-muted">{t.proxyBuiltinHint}</p>}
-      {proxy.mode === "custom" && (
-        <form onSubmit={(e) => void save(e)} className="flex flex-col gap-2 rounded-md px-3 py-2.5">
-          <label className="text-sm text-muted" htmlFor="proxy-url">
-            {t.proxyAddress} <span className="font-type text-xs">({t.proxyAddressHint})</span>
-          </label>
-          <div className="field sketch sketch-thin paper-fill flex max-w-md rounded-md">
-            <input id="proxy-url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="socks5://127.0.0.1:1080" spellCheck={false} className="min-w-0 flex-1 px-3 py-1.5 font-type text-sm text-text placeholder:text-muted/60" />
-          </div>
-          {url.trim() && !valid && <p className="font-type text-xs text-blood">{t.proxyBad}</p>}
-          {!socks && (
-            <div className="flex max-w-md gap-2">
-              <div className="field sketch sketch-thin paper-fill flex flex-1 rounded-md">
-                <input value={user} onChange={(e) => setUser(e.target.value)} placeholder={t.proxyUser} aria-label={t.proxyUser} spellCheck={false} className="min-w-0 flex-1 px-3 py-1.5 text-sm text-text placeholder:text-muted/60" />
-              </div>
-              <div className="field sketch sketch-thin paper-fill flex flex-1 rounded-md">
-                <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={hasPassword ? t.proxyPasswordSaved : t.proxyPassword} aria-label={t.proxyPassword} className="min-w-0 flex-1 px-3 py-1.5 text-sm text-text placeholder:text-muted/60" />
-              </div>
-            </div>
-          )}
-          {socks && <p className="text-xs text-muted">{t.proxyNoSocksAuth}</p>}
-          <div>
-            <MarkerButton type="submit" disabled={!valid}>
-              {t.save}
-            </MarkerButton>
-          </div>
-        </form>
-      )}
-      <div className="px-3 py-1">
-        <button type="button" onClick={() => void call("shell:open", ZAPRET_GUIDE)} className="inline-flex items-center gap-1.5 font-type text-xs text-muted underline-offset-2 hover:text-text hover:underline">
-          <Icon name="external" size={13} /> {t.zapretGuide}
-        </button>
-      </div>
-    </>
-  );
-}
+const REPO = "https://github.com/timur-code-guy/sc-player";
 
 /** "Report a problem": a report file to attach, and the page to write on. */
 function ReportButton() {
@@ -297,7 +204,7 @@ function Diagnostics() {
 
 /** Settings. Everything is saved at once; main applies what it is responsible for (tray, autostart, shortcuts). */
 /** The settings in tabs, so nothing is far down a long page; the tab stays while the app runs. */
-type Tab = "playback" | "look" | "app" | "hidden" | "friends" | "network" | "account";
+type Tab = "playback" | "look" | "app" | "hidden" | "account" | "network";
 
 export default function Settings() {
   const t = useT();
@@ -307,9 +214,8 @@ export default function Settings() {
     ["look", t.secAppearance],
     ["app", t.settingsApp],
     ["hidden", t.secHidden],
-    ["friends", t.messengerSettings],
-    ["network", t.secNetwork],
     ["account", t.secAccount],
+    ["network", t.secNetwork],
   ];
   const prefs = useSettings((s) => s.prefs);
   const setPref = useSettings((s) => s.setPref);
@@ -378,8 +284,6 @@ export default function Settings() {
             </Row>
           </Section>
 
-          <LyricsSync />
-
           <Section title={t.secSound}>
             <Equalizer />
             <OutputDevice />
@@ -403,6 +307,7 @@ export default function Settings() {
                   // each language by its own name, so it can be found whatever is shown now
                   ["en", "English"],
                   ["ru", "Русский"],
+                  ["uk", "Українська"],
                 ]}
                 onChange={(v) => setPref("language", v)}
               />
@@ -441,8 +346,8 @@ export default function Settings() {
             <Row label={t.discordPresence} hint={t.discordPresenceHint}>
               <Toggle on={prefs.discordPresence} onChange={(v) => setPref("discordPresence", v)} label={t.discordPresence} />
             </Row>
-            <Row label={t.popupCorner}>
-              <div className="flex flex-wrap items-center justify-end gap-2">
+            <Row label={t.popupCorner} wide>
+              <div className="flex w-full flex-wrap items-center gap-2">
                 <Choice
                   value={prefs.popupCorner}
                   label={t.popupCorner}
@@ -508,17 +413,8 @@ export default function Settings() {
           </Section>
         </>
       )}
-      {tab === "friends" && (
-        <>
-          <Messenger />
-        </>
-      )}
       {tab === "network" && (
         <>
-          <Section title={t.secNetwork}>
-            <Proxy />
-          </Section>
-
           <Section title={t.secDiagnostics}>
             <Diagnostics />
           </Section>
@@ -531,8 +427,6 @@ export default function Settings() {
               {status?.mode === "session" ? <PaperButton onClick={() => void logout()}>{t.logout}</PaperButton> : <PaperButton onClick={() => useNav.getState().open("signin", { name: "signin" })}>{t.signIn}</PaperButton>}
             </Row>
           </Section>
-
-          <SyncAccount />
 
           <Section title={t.secAbout}>
             <p className="px-3 text-sm text-muted">{t.unofficial}</p>

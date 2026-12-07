@@ -13,7 +13,7 @@ import { log } from "./system/log";
  * Music from this computer (mp3, m4a, flac, ogg, wav), for oneself only: the files stay where they are, their tags give
  * the title, artist and cover, and they play from sclocal://file/<id>. Their ids sit far above SoundCloud's
  * (LOCAL_BASE + n, still plain safe integers), so the queue, history, playlists and lyrics take them as they are, while
- * whatever goes to SoundCloud, friends or rooms leaves them out — nobody else has the file.
+ * whatever goes to SoundCloud leaves them out — nobody else has the file.
  */
 export const LOCAL_SCHEME = "sclocal";
 const LOCAL_BASE = LOCAL_TRACK_BASE;

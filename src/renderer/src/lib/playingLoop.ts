@@ -3,8 +3,8 @@ import { getActivity, subscribeActivity } from "@/lib/activity";
 import { usePlayer } from "@/state/player";
 
 /**
- * runs `fn` 30 times a second while music plays and the window is in front — and `blurredMs` apart while it is
- * visible behind another window, when given; `idle` once whenever it stops
+ * runs `fn` 30 times a second while music plays and the window is visible, or at `blurredMs` when supplied; `idle`
+ * runs once whenever the loop stops
  */
 export function usePlayingLoop(fn: () => void, idle: () => void, deps: unknown[], blurredMs = 0) {
   useEffect(() => {
@@ -13,7 +13,7 @@ export function usePlayingLoop(fn: () => void, idle: () => void, deps: unknown[]
     const sync = () => {
       const activity = getActivity();
       const playing = usePlayer.getState().status === "playing";
-      const ms = playing && activity === "active" ? 33 : playing && activity === "blurred" && blurredMs ? blurredMs : 0;
+      const ms = playing && activity !== "hidden" ? (activity === "blurred" && blurredMs ? blurredMs : 33) : 0;
       if (ms === every) return;
       if (timer) window.clearInterval(timer);
       timer = ms ? window.setInterval(fn, ms) : 0;

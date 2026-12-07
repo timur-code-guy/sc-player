@@ -4,19 +4,18 @@
 
 # sc player
 
-**A SoundCloud player for Windows, macOS and Linux — no ads, lyrics word by word, and friends to listen with.**
+**A SoundCloud player for Windows, macOS and Linux — no ads, lyrics word by word.**
 
 [Download](../../releases/latest) •
 [Features](#features) •
 [Install](#install) •
 [Good to know](#good-to-know)
 
-[![Latest release](https://img.shields.io/github/v/release/waterlilo/sc-player?style=flat-square&label=release&labelColor=111114&color=3a3a41)](../../releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/waterlilo/sc-player/total?style=flat-square&labelColor=111114&color=3a3a41)](../../releases)
+[![Latest release](https://img.shields.io/github/v/release/timur-code-guy/sc-player?style=flat-square&label=release&labelColor=111114&color=3a3a41)](../../releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/timur-code-guy/sc-player/total?style=flat-square&labelColor=111114&color=3a3a41)](../../releases)
 ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-3a3a41?style=flat-square&labelColor=111114)
 ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon%20%2F%20Intel-3a3a41?style=flat-square&labelColor=111114)
 ![Linux](https://img.shields.io/badge/Linux-AppImage%20%2F%20deb-3a3a41?style=flat-square&labelColor=111114)
-[![iPhone](https://img.shields.io/badge/iPhone-IPA-3a3a41?style=flat-square&labelColor=111114)](https://github.com/waterlilo/sc-player-ios)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-3a3a41?style=flat-square&labelColor=111114)](LICENSE)
 
 <br/>
@@ -32,15 +31,10 @@
 <div align="center">
   <table>
     <tr>
-      <td align="center" width="50%">
-        <img src=".github/assets/fullscreen.jpg" alt="The full screen player with lyrics lit word by word" />
+      <td align="center" colspan="2">
+        <img src=".github/assets/fullscreen.jpg" alt="The full screen player with lyrics lit word by word" width="50%" />
         <br/>
         <sub><b>Lyrics, word by word</b></sub>
-      </td>
-      <td align="center" width="50%">
-        <img src=".github/assets/rooms.jpg" alt="A listening room with friends next to the Home page" />
-        <br/>
-        <sub><b>Listen together</b></sub>
       </td>
     </tr>
     <tr>
@@ -61,14 +55,6 @@
 
 ## Features
 
-**Together**
-- **Listening rooms:** invite friends and everyone hears the same track at the same second. Pause is shared; the host
-  puts on tracks or a whole playlist, the others suggest theirs; the host can hand the room over, and when the queue
-  runs out similar tracks keep it going.
-- **Send tracks to friends:** friend codes (no accounts), an Inbox, what your friends are listening to right now, and an
-  invite link to send in any messenger.
-- **On Home:** what your friends are playing and what people listen to on sc player (anonymous).
-
 **Lyrics**
 - From [Better Lyrics](https://betterlyrics.org) (often timed word by word), its community catalog Unison and
   [LRCLIB](https://lrclib.net); click a line to jump there.
@@ -81,15 +67,12 @@
 - Dark glass over a living background that takes the colours of the cover — or the cover itself, your own image, GIF
   or video.
 - Your own interface colour and accent, blur, dim, panel opacity; lighter effects for slow PCs.
-- **Workshop:** publish your look and install other people's.
 
 **Your music**
 - Likes, playlists, albums, stations, history, the feed of people you follow, any public profile; pin playlists and
   profiles to the sidebar.
 - **Your own playlists:** make them, add to them, reorder, rename — kept on your computer, no sign-in needed; copy any
   SoundCloud playlist to change it, save the queue as one, export them to a file and back.
-- **Bring your playlists over** from Spotify, Yandex Music, YouTube Music and VK Music (or a list of lines): paste a
-  link, and every track is looked up on SoundCloud.
 - **Honest shuffle** over the whole playlist or all your likes; **autopilot** keeps playing similar tracks.
 - **Protected tracks:** when SoundCloud only streams a track with DRM or as a 30-second preview, sc player plays
   another upload of the same recording, checked by its sound (marked `ALT`).
@@ -130,15 +113,6 @@ Needs **macOS 13 Ventura or newer** (the Electron it's built on no longer runs o
 - **Debian / Ubuntu:** download `sc-player-v…-amd64.deb` and install it (`sudo apt install ./sc-player-*.deb`).
 - On GNOME the tray icon needs the AppIndicator extension.
 
-### iPhone
-[sc player for iPhone](https://github.com/waterlilo/sc-player-ios) is the native iOS version, made by
-[pipse363team](https://github.com/pipse363team).
-1. Download `sc-player.ipa` from [its latest release](https://github.com/waterlilo/sc-player-ios/releases/latest).
-2. It isn't signed, so install it with **Sideloadly**, **AltStore** or **SideStore** and a free Apple ID (re-sign it
-   every 7 days), or with your own certificate.
-3. Unlike the computer version it has no route of its own to SoundCloud: where SoundCloud is blocked, it needs your
-   own VPN.
-
 ### Sign in
 Click **Sign in to SoundCloud** to see your likes and playlists. If the sign-in window says "access temporarily restricted" or "something unexpected happened", use **Sign in with your browser** instead. Without signing in you can still search, listen, make playlists and open any public profile.
 
@@ -154,10 +128,6 @@ New versions install over the old one; your sign-in, settings and playlists stay
   on your computer (Export them now and then — they don't travel with your SoundCloud account).
 - If SoundCloud changes its site, the app shows an error with **Retry**; if that doesn't help, check for a
   [new version](../../releases/latest). Something broken? Settings → Account → **Report a problem**.
-- Settings → Network: **Automatic** uses your own connection, and sc player's own route to SoundCloud only when
-  SoundCloud doesn't open over it. The community guide for SoundCloud in Russia with zapret:
-  [«Как починить SoundCloud с помощью zapret»](https://github.com/Flowseal/zapret-discord-youtube/issues/7449)
-  (by kkkwkswd).
 
 ---
 
@@ -167,17 +137,13 @@ New versions install over the old one; your sign-in, settings and playlists stay
   community catalog, with the permission of its author. Many of them are timed word by word, so the words light up
   as they are sung. Thank you!
 - **[LRCLIB](https://lrclib.net)** — the open lyrics database.
-- **[Whisper](https://github.com/openai/whisper)** by OpenAI (MIT) — the speech model that matches plain lyrics to the
-  song on your computer.
 - **[ggrk52](https://github.com/ggrk52)** — the macOS version.
-- **[pipse363team](https://github.com/pipse363team)** — [the iPhone version](https://github.com/waterlilo/sc-player-ios).
-- The zapret guide for SoundCloud by kkkwkswd.
 
 ---
 
 ## License
 
-Copyright © 2026 waterlil and the contributors.
+Copyright © 2026 waterlil and the contributors. Forked by timur-code-guy.
 
 sc player is free software under the [GNU General Public License v3.0](LICENSE): you may use, study, change and share
 it, and a changed version you share must stay open under the same license, with its source.
@@ -188,5 +154,5 @@ needs a name and logo of its own, so nobody takes it for this app.
 ---
 
 <div align="center">
-<sub>made by waterlil · SoundCloud is a trademark of SoundCloud Ltd.</sub>
+<sub>made by waterlil · forked by timur-code-guy · SoundCloud is a trademark of SoundCloud Ltd.</sub>
 </div>

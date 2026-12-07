@@ -7,7 +7,7 @@ import iconPath from "../../../resources/icon.png?asset";
 import { log } from "./log";
 
 /**
- * Linux: the .deb installs a menu entry (and with it the scplayer:// links for the browser sign-in and friend links);
+ * Linux: the .deb installs a menu entry (and with it the scplayer:// links for the browser sign-in);
  * an AppImage is one file anywhere, so it writes its own entry the first time it runs (and again when it moves).
  * Start with the system goes through ~/.config/autostart, as desktops expect.
  */

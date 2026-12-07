@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { app, shell } from "electron";
 import { lang } from "../i18n";
 import { log } from "../system/log";
-import { parseFriendFromArgs, parseTokenFromArgs, PROTOCOL, TOKEN } from "./browser-signin-url";
+import { parseTokenFromArgs, PROTOCOL, TOKEN } from "./browser-signin-url";
 
 export { PROTOCOL, TOKEN };
 
@@ -35,7 +35,7 @@ export function waitingForBrowser() {
   return Date.now() < waitingUntil;
 }
 
-/** scplayer:// links open this app: a sign-in from the browser, a friend's link. Set at every start (installed). */
+/** scplayer:// links open this app: the sign-in from the browser. Set at every start (installed). */
 export function registerLinks() {
   if (process.platform === "darwin") {
     if (process.defaultApp) {
@@ -48,9 +48,6 @@ export function registerLinks() {
     app.setAsDefaultProtocolClient(PROTOCOL, exe, args);
   }
 }
-
-/** The code from a friend link (`scplayer://friend/SKY-XXXXX`) among a new instance's arguments, if there is one. */
-export const friendFromArgs = parseFriendFromArgs;
 
 export function startBrowserSignIn() {
   registerLinks();
@@ -67,7 +64,6 @@ export function finishBrowserSignIn() {
 }
 
 export function stopBrowserSignIn() {
-  // the link handler stays: friend links use it too
   waitingUntil = 0;
 }
 
@@ -77,39 +73,73 @@ export function tokenFromArgs(argv: string[]): string | null {
 }
 
 function helperPage() {
-  const isRu = lang() === "ru";
+  const l = lang();
   const modKey = process.platform === "darwin" ? "Cmd" : "Ctrl";
-  const notScMsg = isRu ? "Сначала откройте soundcloud.com, затем нажмите эту закладку." : "Open soundcloud.com first, then click this bookmark.";
-  const notLoggedInMsg = isRu ? "Сначала войдите в SoundCloud, затем снова нажмите эту закладку." : "Sign in to SoundCloud first, then click this bookmark again.";
+  const T = (
+    {
+      en: {
+        lang: "en",
+        notSc: "Open soundcloud.com first, then click this bookmark.",
+        notIn: "Sign in to SoundCloud first, then click this bookmark again.",
+        title: "sc player — sign in with your browser",
+        h1: "Sign in with your browser",
+        lead: "It takes a minute, and next time it's one click.",
+        drag: "Drag it to the bookmarks bar instead of clicking.",
+        step1: (h: string, k: string, d: string) =>
+          `<b>Drag this button to your bookmarks bar</b> (don't click it here):<br>
+      <a class="bookmark" href="${h}" onclick="alert('${d}');return false">sc player sign-in</a><br>
+      <span class="muted">No bookmarks bar? Press <kbd>${k}</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>.</span>`,
+        step2: `<b>Sign in to SoundCloud</b> in this browser as usual: <a href="https://soundcloud.com/signin">soundcloud.com/signin</a>.<br>
+      <span class="muted">Already signed in here? Just open <a href="https://soundcloud.com/">soundcloud.com</a>.</span>`,
+        step3: `<b>On soundcloud.com, click the “sc player sign-in” bookmark.</b> The browser asks whether to open sc player — allow it. sc player signs in and this tab can be closed.`,
+        footer: `The bookmark only passes your SoundCloud sign-in to sc player on this computer; it sends nothing anywhere else. Treat it like a password: don't share screenshots of the address it opens.`,
+      },
+      ru: {
+        lang: "ru",
+        notSc: "Сначала откройте soundcloud.com, затем нажмите эту закладку.",
+        notIn: "Сначала войдите в SoundCloud, затем снова нажмите эту закладку.",
+        title: "sc player — вход через браузер",
+        h1: "Вход через браузер",
+        lead: "Это займёт минуту, а в следующий раз — в один клик.",
+        drag: "Перетащите на панель закладок, а не нажимайте здесь.",
+        step1: (h: string, k: string, d: string) =>
+          `<b>Перетащите эту кнопку на панель закладок</b> (не нажимайте здесь):<br>
+      <a class="bookmark" href="${h}" onclick="alert('${d}');return false">sc player sign-in</a><br>
+      <span class="muted">Нет панели закладок? Нажмите <kbd>${k}</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>.</span>`,
+        step2: `<b>Войдите в SoundCloud</b> в этом браузере как обычно: <a href="https://soundcloud.com/signin">soundcloud.com/signin</a>.<br>
+      <span class="muted">Уже вошли? Просто откройте <a href="https://soundcloud.com/">soundcloud.com</a>.</span>`,
+        step3: `<b>На soundcloud.com нажмите закладку «sc player sign-in».</b> Браузер спросит, открыть ли sc player — подтвердите. sc player выполнит вход, и эту вкладку можно закрыть.`,
+        footer: `Закладка лишь передаёт ваш вход SoundCloud в sc player на этом компьютере; она никуда ничего не отправляет. Относитесь к ней как к паролю: не делитесь снимками экрана адреса, который она открывает.`,
+      },
+      uk: {
+        lang: "uk",
+        notSc: "Спочатку відкрийте soundcloud.com, потім натисніть цю закладку.",
+        notIn: "Спочатку увійдіть у SoundCloud, потім знову натисніть цю закладку.",
+        title: "sc player — вхід через браузер",
+        h1: "Вхід через браузер",
+        lead: "Це займе хвилину, а наступного разу — в один клік.",
+        drag: "Перетягніть на панель закладок, а не натискайте тут.",
+        step1: (h: string, k: string, d: string) =>
+          `<b>Перетягніть цю кнопку на панель закладок</b> (не натискайте тут):<br>
+      <a class="bookmark" href="${h}" onclick="alert('${d}');return false">sc player sign-in</a><br>
+      <span class="muted">Немає панелі закладок? Натисніть <kbd>${k}</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>.</span>`,
+        step2: `<b>Увійдіть у SoundCloud</b> у цьому браузері як зазвичай: <a href="https://soundcloud.com/signin">soundcloud.com/signin</a>.<br>
+      <span class="muted">Уже увійшли? Просто відкрийте <a href="https://soundcloud.com/">soundcloud.com</a>.</span>`,
+        step3: `<b>На soundcloud.com натисніть закладку «sc player sign-in».</b> Браузер запитає, відкрити чи sc player — підтвердьте. sc player виконає вхід, і цю вкладку можна закрити.`,
+        footer: `Закладка лише передає ваш вхід SoundCloud у sc player на цьому комп'ютері; вона нікуди нічого не надсилає. Ставтеся до неї як до пароля: не діліться знімками екрана адреси, яку вона відкриває.`,
+      },
+    } as const
+  )[l];
+  const notScMsg = T.notSc;
+  const notLoggedInMsg = T.notIn;
   const bookmarklet = `(()=>{if(!/(^|\\.)soundcloud\\.com$/.test(location.hostname)){alert("${notScMsg}");return}const m=document.cookie.match(/(?:^|;\\s*)oauth_token=([^;]+)/);if(!m){alert("${notLoggedInMsg}");return}location.href="${PROTOCOL}://signin?token="+encodeURIComponent(m[1])})()`;
-  const href = `javascript:${encodeURIComponent(bookmarklet)}`;
+  const link = `javascript:${encodeURIComponent(bookmarklet)}`;
 
-  const title = isRu ? "sc player — вход через браузер" : "sc player — sign in with your browser";
-  const h1 = isRu ? "Вход через браузер" : "Sign in with your browser";
-  const lead = isRu ? "Это займёт минуту, а в следующий раз — в один клик." : "It takes a minute, and next time it's one click.";
-  const dragNotice = isRu ? "Перетащите на панель закладок, а не нажимайте здесь." : "Drag it to the bookmarks bar instead of clicking.";
-  const step1 = isRu
-    ? `<b>Перетащите эту кнопку на панель закладок</b> (не нажимайте здесь):<br>
-      <a class="bookmark" href="${href}" onclick="alert('${dragNotice}');return false">sc player sign-in</a><br>
-      <span class="muted">Нет панели закладок? Нажмите <kbd>${modKey}</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>.</span>`
-    : `<b>Drag this button to your bookmarks bar</b> (don't click it here):<br>
-      <a class="bookmark" href="${href}" onclick="alert('${dragNotice}');return false">sc player sign-in</a><br>
-      <span class="muted">No bookmarks bar? Press <kbd>${modKey}</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>.</span>`;
-  const step2 = isRu
-    ? `<b>Войдите в SoundCloud</b> в этом браузере как обычно: <a href="https://soundcloud.com/signin">soundcloud.com/signin</a>.<br>
-      <span class="muted">Уже вошли? Просто откройте <a href="https://soundcloud.com/">soundcloud.com</a>.</span>`
-    : `<b>Sign in to SoundCloud</b> in this browser as usual: <a href="https://soundcloud.com/signin">soundcloud.com/signin</a>.<br>
-      <span class="muted">Already signed in here? Just open <a href="https://soundcloud.com/">soundcloud.com</a>.</span>`;
-  const step3 = isRu
-    ? `<b>На soundcloud.com нажмите закладку «sc player sign-in».</b> Браузер спросит, открыть ли sc player — подтвердите. sc player выполнит вход, и эту вкладку можно закрыть.`
-    : `<b>On soundcloud.com, click the “sc player sign-in” bookmark.</b> The browser asks whether to open sc player — allow it. sc player signs in and this tab can be closed.`;
-  const footer = isRu
-    ? `Закладка лишь передаёт ваш вход SoundCloud в sc player на этом компьютере; она никуда ничего не отправляет. Относитесь к ней как к паролю: не делитесь снимками экрана адреса, который она открывает.`
-    : `The bookmark only passes your SoundCloud sign-in to sc player on this computer; it sends nothing anywhere else. Treat it like a password: don't share screenshots of the address it opens.`;
+  const step1 = T.step1(link, modKey, T.drag);
 
   return `<!doctype html>
-<html lang="${isRu ? "ru" : "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title}</title>
+<html lang="${T.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${T.title}</title>
 <style>
   :root { color-scheme: dark; }
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #07050d; color: #ece7ff; font: 16px/1.55 system-ui, sans-serif; }
@@ -124,13 +154,13 @@ function helperPage() {
   kbd { border: 1px solid #4a3f78; border-radius: 4px; padding: 0 5px; font: 13px ui-monospace, monospace; }
 </style></head>
 <body><main>
-  <h1>${h1}</h1>
-  <p class="lead">${lead}</p>
+  <h1>${T.h1}</h1>
+  <p class="lead">${T.lead}</p>
   <ol>
     <li>${step1}</li>
-    <li>${step2}</li>
-    <li>${step3}</li>
+    <li>${T.step2}</li>
+    <li>${T.step3}</li>
   </ol>
-  <p class="muted">${footer}</p>
+  <p class="muted">${T.footer}</p>
 </main></body></html>`;
 }

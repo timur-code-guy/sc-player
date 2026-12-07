@@ -12,14 +12,8 @@ import ScreenBoundary from "@/components/ui/ScreenBoundary";
 import History from "@/screens/History";
 import Local from "@/screens/Local";
 import Home from "@/screens/Home";
-import Inbox from "@/screens/Inbox";
-import Import from "@/screens/Import";
 import Login from "@/screens/Login";
 import { Albums, Following, Stations } from "@/screens/Library";
-import Workshop from "@/screens/Workshop";
-import SendSheet from "@/components/social/SendSheet";
-import InviteFloat from "@/components/room/Invites";
-import RoomSheet from "@/components/room/RoomSheet";
 import SkipNotice from "@/components/player/SkipNotice";
 import Feed from "@/screens/Feed";
 import Likes from "@/screens/Likes";
@@ -27,7 +21,6 @@ import Playlist from "@/screens/Playlist";
 import Playlists from "@/screens/Playlists";
 import Profile from "@/screens/Profile";
 import Search from "@/screens/Search";
-import Moderation from "@/screens/Moderation";
 import Settings from "@/screens/Settings";
 import Track from "@/screens/Track";
 import TrackMenu from "@/components/tracks/TrackMenu";
@@ -65,18 +58,10 @@ function ScreenFor({ route }: { route: Route }) {
       return <Stations />;
     case "following":
       return <Following />;
-    case "inbox":
-      return <Inbox />;
-    case "workshop":
-      return <Workshop />;
     case "settings":
       return <Settings />;
-    case "moderation":
-      return <Moderation />;
     case "signin":
       return <Login />;
-    case "import":
-      return <Import />;
   }
 }
 
@@ -94,13 +79,11 @@ function Page() {
 
 /**
  * The window: title bar with search, sidebar, the page, the queue on the right, the player, over the living
- * background. While the workshop takes its picture of the look (`posing`), the page and the toasts step aside so
- * the background shows in the middle.
+ * background.
  */
 export default function App() {
   const full = useUi((s) => s.fullOpen);
   const sideQueue = useUi((s) => s.sideQueue);
-  const posing = useUi((s) => s.posing);
   return (
     <>
       <SvgDefs />
@@ -108,16 +91,13 @@ export default function App() {
       <TrackMenu />
       <PlaylistPicker />
       <CheckDialog />
-      <SendSheet />
-      <RoomSheet />
-      <InviteFloat />
       <SkipNotice />
       <div className={`s-shell relative z-10${sideQueue ? " with-queue" : ""}${full ? " full-open" : ""}`}>
         <StudioTitleBar />
         <StudioSidebar />
         <main className="relative min-h-0 overflow-hidden">
-          {!posing && <Page />}
-          {!posing && <Toast />}
+          <Page />
+          <Toast />
         </main>
         {sideQueue && <StudioQueue />}
         <StudioPlayerBar />
