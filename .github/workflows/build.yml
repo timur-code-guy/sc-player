@@ -51,11 +51,11 @@ jobs:
         run: |
           $env:SC_NO_COUNT="1"
           Start-Process -FilePath "dist\win-unpacked\sc player.exe" -RedirectStandardOutput "start-out.log" -RedirectStandardError "start-err.log" -WindowStyle Hidden
-          $pid = (Get-Process "sc player").Id
+          $processId = (Get-Process "sc player").Id
           Start-Sleep -Seconds 25
-          $running = Get-Process -Id $pid -ErrorAction SilentlyContinue
+          $running = Get-Process -Id $processId -ErrorAction SilentlyContinue
           if ($running) {
-            Stop-Process -Id $pid -Force
+            Stop-Process -Id $processId -Force
             Write-Output "running after 25 s"
           } else {
             Write-Output "exited on start"
