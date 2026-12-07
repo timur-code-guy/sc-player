@@ -50,7 +50,7 @@ jobs:
         shell: pwsh
         run: |
           $env:SC_NO_COUNT="1"
-          Start-Process -FilePath "dist\win-unpacked\sc player.exe" -RedirectStandardOutput "start.log" -RedirectStandardError "start.log" -WindowStyle Hidden
+          Start-Process -FilePath "dist\win-unpacked\sc player.exe" -RedirectStandardOutput "start-out.log" -RedirectStandardError "start-err.log" -WindowStyle Hidden
           $pid = (Get-Process "sc player").Id
           Start-Sleep -Seconds 25
           $running = Get-Process -Id $pid -ErrorAction SilentlyContinue
@@ -62,7 +62,8 @@ jobs:
             exit 1
           }
           Write-Output "--- what it printed (last 80 lines; addresses and logins masked) ---"
-          Get-Content "start.log" -Tail 80 | ForEach-Object { $_ -replace '://[^/@ ]+@', '://***@' -replace '[0-9]{1,3}(\.[0-9]{1,3}){3}', 'x.x.x.x' }
+          if (Test-Path "start-out.log") { Get-Content "start-out.log" -Tail 80 | ForEach-Object { $_ -replace '://[^/@ ]+@', '://***@' -replace '[0-9]{1,3}(\.[0-9]{1,3}){3}', 'x.x.x.x' } }
+          if (Test-Path "start-err.log") { Get-Content "start-err.log" -Tail 80 | ForEach-Object { $_ -replace '://[^/@ ]+@', '://***@' -replace '[0-9]{1,3}(\.[0-9]{1,3}){3}', 'x.x.x.x' } }
           Write-Output "--- how long the start took (the app's own log) ---"
           $logPath = "$env:APPDATA\sc player\logs\main.log"
           if (Test-Path $logPath) { Select-String -Path $logPath -Pattern "start:" } else { Write-Output "(no start line)" }
