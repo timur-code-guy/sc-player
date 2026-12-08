@@ -4,7 +4,7 @@
 
 # sc player
 
-**A SoundCloud player for Windows, macOS and Linux — no ads, lyrics word by word.**
+**A SoundCloud player for Windows and Linux — no ads, lyrics word by word.**
 
 [Download](../../releases/latest) •
 [Features](#features) •
@@ -14,7 +14,6 @@
 [![Latest release](https://img.shields.io/github/v/release/timur-code-guy/sc-player?style=flat-square&label=release&labelColor=111114&color=3a3a41)](../../releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/timur-code-guy/sc-player/total?style=flat-square&labelColor=111114&color=3a3a41)](../../releases)
 ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-3a3a41?style=flat-square&labelColor=111114)
-![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon%20%2F%20Intel-3a3a41?style=flat-square&labelColor=111114)
 ![Linux](https://img.shields.io/badge/Linux-AppImage%20%2F%20deb-3a3a41?style=flat-square&labelColor=111114)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-3a3a41?style=flat-square&labelColor=111114)](LICENSE)
 
@@ -81,8 +80,7 @@
 **On your computer**
 - Media keys, the system's media controls, tray / menu bar icon, global hotkeys, notifications, start with the system.
 - **Windows:** ⏮ ⏯ ⏭ under the taskbar preview.
-- **macOS:** the window's own buttons; closing the window keeps the music playing (the Dock icon brings it back).
-- Updates itself (Windows installer, Linux AppImage), or tells you a new version is out (macOS, .deb, portable).
+- Updates itself (Windows installer, Linux AppImage), or tells you a new version is out (.deb, portable).
   Nothing moves while the window is hidden — only the sound keeps going.
 
 ---
@@ -92,20 +90,6 @@
 ### Windows
 1. Download `sc-player-setup-v….exe` (installer) or `sc-player-portable-v….exe` from the [latest release](../../releases/latest).
 2. The app isn't code-signed, so Windows may say "Windows protected your PC": click **More info → Run anyway**.
-
-### macOS
-Needs **macOS 13 Ventura or newer** (the Electron it's built on no longer runs on macOS 12).
-
-1. Download `sc-player-v…-arm64.dmg` (Apple Silicon: M1 and newer) or `sc-player-v…-x64.dmg` (Intel) from the
-   [latest release](../../releases/latest).
-2. Open the `.dmg` and drag **sc player** into **Applications**.
-3. The app isn't signed with a paid Apple certificate, so macOS blocks the first launch ("sc player can't be
-   opened", or "is damaged"). Open **Terminal** and run this once, then open sc player as usual:
-   ```bash
-   xattr -cr "/Applications/sc player.app"
-   ```
-   (Or, if macOS offers it: **System Settings → Privacy & Security**, scroll down, **Open Anyway** next to sc player.)
-4. Lyrics auto-sync (the speech model) needs Apple Silicon; everything else works on Intel Macs too.
 
 ### Linux
 - **AppImage** (any distribution): download `sc-player-v…-x86_64.AppImage`, make it executable
@@ -137,7 +121,6 @@ New versions install over the old one; your sign-in, settings and playlists stay
   community catalog, with the permission of its author. Many of them are timed word by word, so the words light up
   as they are sung. Thank you!
 - **[LRCLIB](https://lrclib.net)** — the open lyrics database.
-- **[ggrk52](https://github.com/ggrk52)** — the macOS version.
 
 ---
 

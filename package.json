@@ -1,9 +1,9 @@
 {
   "name": "sc-player",
   "productName": "sc player",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "private": true,
-  "description": "sc player — a SoundCloud desktop client for Windows, macOS and Linux",
+  "description": "sc player — a SoundCloud desktop client for Windows and Linux",
   "author": "waterlil",
   "contributors": [
     {
@@ -88,49 +88,6 @@
         "to": "LICENSE.sc-player.txt"
       }
     ],
-    "mac": {
-      "icon": "build/icon.png",
-      "target": [
-        {
-          "target": "dmg"
-        },
-        {
-          "target": "zip"
-        }
-      ],
-      "category": "public.app-category.music",
-      "identity": "-",
-      "hardenedRuntime": false,
-      "gatekeeperAssess": false,
-      "notarize": false,
-      "electronLanguages": [
-        "en",
-        "ru"
-      ],
-      "files": [
-        "out/**/*",
-        "resources/**/*",
-        "package.json"
-      ]
-    },
-    "dmg": {
-      "contents": [
-        {
-          "x": 130,
-          "y": 220
-        },
-        {
-          "x": 410,
-          "y": 220,
-          "type": "link",
-          "path": "/Applications"
-        }
-      ],
-      "window": {
-        "width": 540,
-        "height": 380
-      }
-    },
     "win": {
       "icon": "build/icon.png",
       "target": [

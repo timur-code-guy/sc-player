@@ -37,16 +37,8 @@ export function waitingForBrowser() {
 
 /** scplayer:// links open this app: the sign-in from the browser. Set at every start (installed). */
 export function registerLinks() {
-  if (process.platform === "darwin") {
-    if (process.defaultApp) {
-      app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [app.getAppPath()]);
-    } else {
-      app.setAsDefaultProtocolClient(PROTOCOL);
-    }
-  } else {
-    const [exe, args] = handlerArgs();
-    app.setAsDefaultProtocolClient(PROTOCOL, exe, args);
-  }
+  const [exe, args] = handlerArgs();
+  app.setAsDefaultProtocolClient(PROTOCOL, exe, args);
 }
 
 export function startBrowserSignIn() {
@@ -74,7 +66,6 @@ export function tokenFromArgs(argv: string[]): string | null {
 
 function helperPage() {
   const l = lang();
-  const modKey = process.platform === "darwin" ? "Cmd" : "Ctrl";
   const T = (
     {
       en: {
@@ -135,7 +126,7 @@ function helperPage() {
   const bookmarklet = `(()=>{if(!/(^|\\.)soundcloud\\.com$/.test(location.hostname)){alert("${notScMsg}");return}const m=document.cookie.match(/(?:^|;\\s*)oauth_token=([^;]+)/);if(!m){alert("${notLoggedInMsg}");return}location.href="${PROTOCOL}://signin?token="+encodeURIComponent(m[1])})()`;
   const link = `javascript:${encodeURIComponent(bookmarklet)}`;
 
-  const step1 = T.step1(link, modKey, T.drag);
+  const step1 = T.step1(link, "Ctrl", T.drag);
 
   return `<!doctype html>
 <html lang="${T.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

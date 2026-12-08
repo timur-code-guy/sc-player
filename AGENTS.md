@@ -1,6 +1,6 @@
 # sc player — notes for coding agents and contributors
 
-sc player is a free, unofficial SoundCloud desktop client (Electron + React + TypeScript) for Windows, macOS and Linux.
+sc player is a free, unofficial SoundCloud desktop client (Electron + React + TypeScript) for Windows and Linux.
 These are the project's working rules. They apply to people and AI agents alike (Claude Code, Codex, …).
 
 ## Ground rules
@@ -48,7 +48,6 @@ npm run typecheck && npm run lint && npm test
   `<html>` every frame.
 - **Platforms:**
   - **Windows** uses the title bar overlay: Windows' own buttons sit under the page's drawn icons.
-  - **macOS** shows traffic lights and needs macOS 13 or newer, because of Electron 44.
   - **Linux** uses the page's own buttons. Keep the AppImage on zstd with the static runtime
     (`toolsets.appimage`): xz made the app take 40 s to start.
 
@@ -58,7 +57,7 @@ npm run typecheck && npm run lint && npm test
   worktree.
 - **Pushing.** Push with `refs/heads/<branch>`: a tag named `v2` also exists.
 - **Release names.** Releases are short: v2.3, v2.3.1. `package.json` keeps semver (2.3.0). `npm run dist` builds
-  Windows. macOS and Linux come from the GitHub workflow "Build macOS and Linux".
+  Windows. Linux comes from the GitHub workflow "Build".
 - **Release notes** are bilingual (English, then "### На русском") and end with the community credit link used in
   previous releases.
 - **`gh release create --target`** needs a branch name or a full commit SHA.

@@ -5,7 +5,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { release } from "node:os";
 import { join } from "node:path";
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, session, shell, type IpcMainInvokeEvent } from "electron";
+import { app, BrowserWindow, clipboard, dialog, ipcMain, session, shell, type IpcMainInvokeEvent } from "electron";
 import { RENDERER_DEFAULTS, type AuthStatus, type InvokeChannel, type InvokeMap, type PlayerCommand, type PlayerInfo, type RendererState, type Result } from "@shared/ipc";
 import type { MusicProvider, SearchKind } from "@shared/provider";
 import type { QueueSource, Track } from "@shared/types";
@@ -88,8 +88,8 @@ const status = async (): Promise<AuthStatus> => (DEMO ? { mode: "session", user:
 const modulesLoadedMs = Math.round(process.uptime() * 1000);
 const memorySaver = prefs().memorySaver;
 if (memorySaver) app.disableHardwareAcceleration();
-/** the system for a report and the log: Windows 10.0.19045, macOS 15.1, Linux 6.8.0-49-generic */
-const systemName = () => (process.platform === "darwin" ? `macOS ${process.getSystemVersion()}` : process.platform === "linux" ? `Linux ${release()}` : `Windows ${release()}`);
+/** the system for a report and the log: Windows 10.0.19045, Linux 6.8.0-49-generic */
+const systemName = () => (process.platform === "linux" ? `Linux ${release()}` : `Windows ${release()}`);
 // the graphics process failing is what leaves an empty window; Chromium retries and then draws without it
 app.on("child-process-gone", (_e, d) => {
   if (d.reason !== "clean-exit") log("main", `${d.type}${d.name ? ` (${d.name})` : ""} process gone: ${d.reason} (exit ${d.exitCode})`);
@@ -491,7 +491,7 @@ app.on("open-url", (event, url) => {
 });
 
 app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
+  app.quit();
 });
 app.on("activate", () => {
   showWindow(main);
@@ -562,46 +562,6 @@ void app.whenReady().then(async () => {
   dropBackgrounds(prefs().look.bgFile);
   registerIpc();
   await timedAsync("sign-in", () => auth.restore());
-  if (process.platform === "darwin") {
-    Menu.setApplicationMenu(
-      Menu.buildFromTemplate([
-        {
-          label: app.name,
-          submenu: [
-            { role: "about" },
-            { type: "separator" },
-            { role: "services" },
-            { type: "separator" },
-            { role: "hide" },
-            { role: "hideOthers" },
-            { role: "unhide" },
-            { type: "separator" },
-            { role: "quit" },
-          ],
-        },
-        {
-          label: "Edit",
-          submenu: [
-            { role: "undo" },
-            { role: "redo" },
-            { type: "separator" },
-            { role: "cut" },
-            { role: "copy" },
-            { role: "paste" },
-            { role: "selectAll" },
-          ],
-        },
-        {
-          label: "Window",
-          submenu: [
-            { role: "minimize" },
-            { role: "zoom" },
-            { role: "close" },
-          ],
-        },
-      ]),
-    );
-  }
   const p = prefs();
   main = timed("window", () => createMainWindow({ startHidden: startedHidden() && p.startMinimized, closeToTray: () => prefs().closeToTray, quitting: () => quitting }));
   main.once("ready-to-show", () => log("main", `start: our code at ${scriptStartMs} ms, modules loaded at ${modulesLoadedMs} ms, ready in ${readyMs} ms, window in ${Math.round(process.uptime() * 1000)} ms`));

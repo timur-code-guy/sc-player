@@ -41,7 +41,7 @@ function frame(op: number, payload: unknown) {
 
 /**
  * Where Discord listens: discord-ipc-0, or the next free number when several Discord builds run. On Windows a named
- * pipe; on macOS and Linux a socket in the temp folder (Linux: also inside the Flatpak's and the Snap's folders).
+ * pipe; on Linux a socket in the temp folder (also inside the Flatpak's and the Snap's folders).
  */
 function pipePaths(): string[] {
   const out: string[] = [];

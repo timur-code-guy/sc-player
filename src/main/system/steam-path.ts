@@ -19,7 +19,6 @@ export function workshopId(link: string): string | null {
 
 /** Default Steam directory per operating system. */
 export function defaultSteamPath(platform = process.platform, home = homedir()): string {
-  if (platform === "darwin") return posix.join(home, "Library/Application Support/Steam");
   if (platform === "linux") return posix.join(home, ".local/share/Steam");
   return "C:\\Program Files (x86)\\Steam";
 }
@@ -46,10 +45,6 @@ export function querySteamRegistry(): Promise<string | null> {
 }
 
 export async function resolveSteamPath(platform = process.platform, home = homedir()): Promise<string | null> {
-  if (platform === "darwin") {
-    const macPath = defaultSteamPath("darwin", home);
-    return existsSync(macPath) ? macPath : null;
-  }
   if (platform === "linux") return linuxSteamPaths(home).find((p) => existsSync(p)) ?? null;
   return querySteamRegistry();
 }

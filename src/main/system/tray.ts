@@ -1,8 +1,6 @@
-import { app, Menu, nativeImage, Tray, type BrowserWindow, type NativeImage } from "electron";
+import { Menu, nativeImage, Tray, type BrowserWindow, type NativeImage } from "electron";
 import type { PlayerCommand, PlayerInfo } from "@shared/ipc";
 import iconPath from "../../../resources/icon.png?asset";
-import trayTemplate1 from "../../../resources/trayTemplate.png?asset";
-import trayTemplate2 from "../../../resources/trayTemplate@2x.png?asset";
 import { m } from "../i18n";
 import { log } from "./log";
 
@@ -21,23 +19,12 @@ export function showWindow(win: BrowserWindow | null) {
   if (win.isMinimized()) win.restore();
   win.show();
   win.focus();
-  if (process.platform === "darwin") app.focus({ steal: true });
 }
 
 /**
- * The picture in the tray: on macOS the black-on-clear template (the menu bar colours it; the coloured logo would be a
- * blob), on Linux a bigger one (the panel scales it to its own size), on Windows 16 px.
+ * The picture in the tray: on Linux a bigger one (the panel scales it to its own size), on Windows 16 px.
  */
 function trayIcon(icon: NativeImage): NativeImage {
-  if (process.platform === "darwin") {
-    const t = nativeImage.createFromPath(trayTemplate1);
-    const big = nativeImage.createFromPath(trayTemplate2);
-    if (!big.isEmpty()) t.addRepresentation({ scaleFactor: 2, buffer: big.toPNG() });
-    if (!t.isEmpty()) {
-      t.setTemplateImage(true);
-      return t;
-    }
-  }
   return icon.resize(process.platform === "linux" ? { width: 32, height: 32 } : { width: 16, height: 16 });
 }
 

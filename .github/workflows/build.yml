@@ -1,6 +1,5 @@
-# sc player for Windows, macOS (Apple Silicon + Intel: .dmg, .zip) and Linux (x64: .AppImage, .deb), built on GitHub's
-# machines. The files come out as the run's artifacts and are attached to the release by hand, with latest.yml,
-# latest-mac.yml and latest-linux.yml (the update check).
+# sc player for Windows and Linux (x64: .AppImage, .deb), built on GitHub's machines. The files come out as the run's
+# artifacts and are attached to the release by hand, with latest.yml and latest-linux.yml (the update check).
 name: Build
 
 on:
@@ -24,8 +23,6 @@ jobs:
         include:
           - os: windows-latest
             name: windows
-          - os: macos-latest
-            name: macos
           - os: ubuntu-24.04
             name: linux
     runs-on: ${{ matrix.os }}
@@ -68,20 +65,6 @@ jobs:
           $logPath = "$env:APPDATA\sc player\logs\main.log"
           if (Test-Path $logPath) { Select-String -Path $logPath -Pattern "start:" } else { Write-Output "(no start line)" }
 
-      - name: The app starts (macOS)
-        if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          SC_NO_COUNT=1 "dist/mac-arm64/sc player.app/Contents/MacOS/sc player" > start.log 2>&1 &
-          pid=$!
-          sleep 25
-          if kill -0 "$pid" 2>/dev/null; then kill "$pid"; ok=1; echo "running after 25 s"; else ok=0; echo "exited on start"; fi
-          echo "--- what it printed (last 80 lines; addresses and logins masked) ---"
-          tail -n 80 start.log | sed -E 's#://[^/@ ]+@#://***@#g; s#[0-9]{1,3}(\.[0-9]{1,3}){3}#x.x.x.x#g'
-          echo "--- how long the start took (the app's own log) ---"
-          grep "start:" "$HOME/Library/Application Support/sc player/logs/main.log" || echo "(no start line)"
-          [ "$ok" = 1 ]
-
       # run as users run it: the AppImage mounted through FUSE, not unpacked (an xz-packed image took 40 s to start)
       - name: The app starts (Linux)
         if: runner.os == 'Linux'
@@ -104,8 +87,6 @@ jobs:
           name: sc-player-${{ matrix.name }}
           path: |
             dist/*.exe
-            dist/*.dmg
-            dist/*.zip
             dist/*.AppImage
             dist/*.deb
             dist/*.blockmap
