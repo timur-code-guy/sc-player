@@ -138,7 +138,7 @@ export class DemoProvider implements MusicProvider {
   getTrackDetails = async (id: number) => {
     const track = LIKES.find((t) => t.id === id);
     if (!track) throw new ScError("not_found", "demo");
-    return { track, plays: 12345, likes: 321, reposts: 12, comments: 4, genre: "Witch house", createdAt: "2025-10-31T00:00:00Z", releaseDate: null, label: null, description: "Демо-описание трека. Вторая строка.", tags: ["night", "ae", "slowed"] };
+    return { track, plays: 12345, likes: 321, reposts: 12, comments: 4, genre: "Witch house", album: null, createdAt: "2025-10-31T00:00:00Z", releaseDate: null, label: null, description: "Демо-описание трека. Вторая строка.", tags: ["night", "ae", "slowed"] };
   };
   getRelated = async (id: number) => LIKES.filter((t) => t.id !== id).slice(200, 220);
   getUserTracks = (_id: number, cursor?: string | null) => delay(page(LIKES.slice(100, 160), cursor));
@@ -153,6 +153,7 @@ export class DemoProvider implements MusicProvider {
     if (LIKES.find((t) => t.id === id)?.playability === "drm") throw new ScError("unavailable", "demo drm");
     return { url: this.wav, protocol: "progressive", mime: "audio/wav", snipped: false };
   };
+  getDownloadOptions = async () => [];
   getWaveform = async (url: string) => {
     const r = rand(Number(url.match(/demo-(\d+)/)?.[1] ?? 1) + 5);
     return Array.from({ length: 1800 }, (_, i) => Math.min(1, 0.25 + 0.45 * Math.abs(Math.sin(i / 60)) * (0.6 + r() * 0.4) + (i > 900 && i < 1300 ? 0.2 : 0)));

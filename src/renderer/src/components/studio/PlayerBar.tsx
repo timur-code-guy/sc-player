@@ -7,6 +7,7 @@ import { useNav } from "@/state/nav";
 import { player, useCurrentTrack, usePlayer, usePosition, useStreamTrack } from "@/state/player";
 import { useSettings } from "@/state/settings";
 import { useUi } from "@/state/ui";
+import { call } from "@/lib/sky";
 import CoverRing from "../player/CoverRing";
 import SleepTimer from "../player/SleepTimer";
 import Waveform from "../player/Waveform";
@@ -31,6 +32,35 @@ function Like({ track }: { track: Track }) {
   return (
     <button type="button" onClick={() => void toggleLike(track)} aria-pressed={liked} aria-label={liked ? t.unlike : t.like} title={liked ? t.unlike : t.like} className={`grid h-8 w-8 shrink-0 place-items-center rounded-md ${liked ? "text-[var(--accent)]" : "text-muted hover:text-text"}`}>
       <Icon name="heart" size={15} filled={liked} />
+    </button>
+  );
+}
+
+function Download({ track }: { track: Track }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  const toast = useUi((s) => s.showToast);
+  const openDownload = useUi((s) => s.openDownload);
+  if (isLocalTrack(track.id) || track.playability !== "ok") return null;
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const options = await call("data:downloadOptions", track.id);
+      if (!options.length) {
+        toast(t.downloadUnavailable);
+      } else {
+        openDownload(track, options.map(({ quality }) => ({ quality })));
+      }
+    } catch {
+      toast(t.downloadFailed);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button type="button" onClick={() => void save()} disabled={busy} aria-label={t.downloadTrack} title={busy ? t.downloadingTrack : t.downloadTrack} className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-glow/10 hover:text-glow disabled:opacity-50">
+      <Icon name="download" size={16} className={busy ? "animate-pulse text-glow" : ""} />
     </button>
   );
 }
@@ -166,6 +196,7 @@ export default function StudioPlayerBar() {
         </div>
         {track && (
           <div className="ml-auto flex shrink-0 items-center">
+            <Download track={track} />
             <Like track={track} />
             <AddTo track={track} />
           </div>

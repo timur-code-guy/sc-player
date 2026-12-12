@@ -183,7 +183,7 @@ export function withLocalTracks(p: MusicProvider): MusicProvider {
     async getTrackDetails(id: number): Promise<TrackDetails> {
       if (!isLocalTrack(id)) return p.getTrackDetails(id);
       const f = local(id);
-      return { track: toTrack(f), plays: null, likes: null, reposts: null, comments: null, genre: null, createdAt: new Date(f.added).toISOString(), releaseDate: null, label: null, description: null, tags: [] };
+      return { track: toTrack(f), plays: null, likes: null, reposts: null, comments: null, genre: null, album: null, createdAt: new Date(f.added).toISOString(), releaseDate: null, label: null, description: null, tags: [] };
     },
     async getAlternatives(id: number, deep?: boolean): Promise<Track[]> {
       return isLocalTrack(id) ? [] : p.getAlternatives(id, deep);

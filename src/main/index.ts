@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { app, BrowserWindow, clipboard, dialog, ipcMain, session, shell, type IpcMainInvokeEvent } from "electron";
 import { RENDERER_DEFAULTS, type AuthStatus, type InvokeChannel, type InvokeMap, type PlayerCommand, type PlayerInfo, type RendererState, type Result } from "@shared/ipc";
 import type { MusicProvider, SearchKind } from "@shared/provider";
-import type { QueueSource, Track } from "@shared/types";
+import { artwork, type QueueSource, type Track } from "@shared/types";
 import { DemoProvider } from "./demo";
 import { flushLocalLikes, savedPlaylists, setPlaylistSaved, visiblePlaylists, withLocalLikes } from "./local-likes";
 import { addDroppedFiles, addLocalFiles, flushLocalTracks, isLocalTrack, localLibrary, removeLocalTrack, serveLocalTracks, showLocalTrack, withLocalTracks } from "./local-tracks";
@@ -287,6 +287,78 @@ function registerIpc() {
   handle("data:search", (_e, q, kind, c) => data.search(str(q, "query"), kinds.includes(kind) ? kind : bad("kind"), cursor(c)));
   handle("data:suggest", (_e, q) => data.searchSuggestions(str(q, "query")));
   handle("data:stream", (_e, t) => data.getStreamUrl(id(t)));
+  handle("data:downloadOptions", (_e, t) => data.getDownloadOptions(id(t)));
+  handle("data:saveTrack", async (_e, t, quality, title) => {
+    const trackId = id(t);
+    const options = await data.getDownloadOptions(trackId);
+    const selected = options.find((entry) => entry.quality === str(quality, "quality")) ?? bad("quality");
+    const isSoundCloudMediaUrl = (url: string) => {
+      const parsed = new URL(url);
+      return parsed.protocol === "https:" && (parsed.hostname.endsWith(".sndcdn.com") || parsed.hostname.endsWith(".soundcloud.cloud"));
+    };
+    if (!isSoundCloudMediaUrl(selected.url)) bad("stream URL");
+    const cleanTitle = str(title, "title").replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").replace(/[. ]+$/g, "").slice(0, 150) || "track";
+    const r = await dialog.showSaveDialog(...((main ? [main] : []) as [BrowserWindow]), {
+      defaultPath: join(app.getPath("music"), `${cleanTitle}.${selected.format}`),
+      filters: [{ name: selected.format === "mp3" ? "MP3 audio" : "AAC audio", extensions: [selected.format] }],
+    });
+    if (r.canceled || !r.filePath) return false;
+    const { Conversion, HLS_FORMATS, Input, Mp4OutputFormat, Mp3OutputFormat, MP3, Output, UrlSource, FilePathTarget } = await import("mediabunny");
+    const details = await data.getTrackDetails(trackId);
+    const coverUrl = details.track.artworkUrl ? artwork(details.track.artworkUrl, "t500x500") : null;
+    let image: { data: Uint8Array; mimeType: string; kind: "coverFront" } | undefined;
+    if (coverUrl && isSoundCloudMediaUrl(coverUrl)) {
+      const cover = await scSession().fetch(coverUrl);
+      const length = Number(cover.headers.get("content-length") ?? 0);
+      if (cover.ok && isSoundCloudMediaUrl(cover.url || coverUrl) && (!length || length <= 8 * 1024 * 1024)) {
+        const bytes = new Uint8Array(await cover.arrayBuffer());
+        if (bytes.byteLength <= 8 * 1024 * 1024) image = { data: bytes, mimeType: cover.headers.get("content-type")?.split(";")[0] || "image/jpeg", kind: "coverFront" };
+      }
+    }
+    const notes = [
+      details.track.permalinkUrl,
+      details.label ? `Label: ${details.label}` : "",
+      details.tags.length ? `Tags: ${details.tags.join(", ")}` : "",
+      details.plays !== null ? `Plays: ${details.plays}` : "",
+      details.likes !== null ? `Likes: ${details.likes}` : "",
+      details.reposts !== null ? `Reposts: ${details.reposts}` : "",
+      details.comments !== null ? `Comments: ${details.comments}` : "",
+    ].filter(Boolean).join("\n");
+    const dateValue = details.releaseDate ?? details.createdAt;
+    const date = dateValue ? new Date(dateValue) : undefined;
+    const metadata = {
+      title: details.track.title,
+      artist: details.track.artist,
+      albumArtist: details.track.artist,
+      ...(details.album ? { album: details.album } : {}),
+      ...(details.genre ? { genre: details.genre } : {}),
+      ...(details.description ? { description: details.description } : {}),
+      ...(notes ? { comment: notes } : {}),
+      ...(date && Number.isFinite(date.getTime()) ? { date } : {}),
+      ...(image ? { images: [image] } : {}),
+    };
+    const source = new UrlSource(selected.url, { fetchFn: async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      if (!isSoundCloudMediaUrl(url)) throw new ScError("unavailable", "untrusted SoundCloud media URL");
+      const response = await scSession().fetch(input instanceof Request ? input : url, init);
+      if (!isSoundCloudMediaUrl(response.url || url)) throw new ScError("unavailable", "untrusted SoundCloud media redirect");
+      return response;
+    } });
+    const input = new Input({ source, formats: selected.protocol === "hls" ? HLS_FORMATS : [MP3] });
+    const output = new Output({ format: selected.protocol === "hls" ? new Mp4OutputFormat() : new Mp3OutputFormat(), target: new FilePathTarget(r.filePath) });
+    try {
+      const conversion = await Conversion.init({ input, output, tracks: "primary", copy: { mode: "forced" }, tags: metadata, showWarnings: false });
+      if (!conversion.isValid) throw new ScError("unavailable", "SoundCloud's audio stream could not be saved with its metadata");
+      await conversion.execute();
+    } catch (err) {
+      const { rm } = await import("node:fs/promises");
+      await rm(r.filePath, { force: true });
+      throw err;
+    } finally {
+      await input.dispose();
+    }
+    return true;
+  });
   handle("data:waveform", (_e, url) => data.getWaveform(str(url, "url")));
 
   handle("bg:pick", () => pickBackground(main));
@@ -385,7 +457,8 @@ function registerIpc() {
     await writeFile(r.filePath, text, "utf8");
     shell.showItemInFolder(r.filePath);
     const body = `sc player ${version}, ${systemName()}\n\nWhat happened:\n\n\nWhat I expected:\n\n\n(The report file ${r.filePath.split(/[\\/]/).pop()} is attached.)`;
-    void shell.openExternal(`https://github.com/timur-code-guy/sc-player/issues/new?title=${encodeURIComponent("Problem: ")}&body=${encodeURIComponent(body)}`);
+    const params = new URLSearchParams({ title: "Problem: sc player", body });
+    void shell.openExternal(`https://github.com/timur-code-guy/sc-player/issues/new?${params.toString()}`);
     return true;
   });
   handle("diag:clearCache", async () => {

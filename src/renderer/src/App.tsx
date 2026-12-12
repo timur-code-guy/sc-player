@@ -24,6 +24,7 @@ import Search from "@/screens/Search";
 import Settings from "@/screens/Settings";
 import Track from "@/screens/Track";
 import TrackMenu from "@/components/tracks/TrackMenu";
+import DownloadQuality from "@/components/tracks/DownloadQuality";
 import Toast from "@/components/ui/Toast";
 import PlaylistPicker from "@/components/tracks/PlaylistPicker";
 import CheckDialog from "@/components/CheckDialog";
@@ -89,6 +90,7 @@ export default function App() {
       <SvgDefs />
       <LivingBackdrop />
       <TrackMenu />
+      <DownloadQuality />
       <PlaylistPicker />
       <CheckDialog />
       <SkipNotice />

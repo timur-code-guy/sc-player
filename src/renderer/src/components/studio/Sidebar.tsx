@@ -116,18 +116,17 @@ function Me() {
   const user = status?.mode === "session" ? status.user : null;
   return (
     <div className="s-me">
-      <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full bg-[#cfc7e6] text-[11px] font-semibold text-[#0d0d10]">
-        {user?.avatarUrl ? <img src={artwork(user.avatarUrl, "t67x67") ?? undefined} alt="" className="h-full w-full object-cover" draggable={false} /> : (user?.username ?? "?").charAt(0).toUpperCase()}
-      </span>
       {user ? (
-        <div className="min-w-0 flex-1">
-          <div className="t truncate">{user.username}</div>
-          <div className="s truncate">SoundCloud</div>
-        </div>
+        <button type="button" onClick={() => open(`profile:${user.id}`, { name: "profile", userId: user.id })} aria-label={t.myProfile} title={t.myProfile} className="flex min-w-0 flex-1 items-center gap-2 text-left outline-none hover:opacity-80 focus-visible:rounded-md focus-visible:ring-1 focus-visible:ring-[var(--accent)]">
+          <span className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full bg-[#cfc7e6] text-[11px] font-semibold text-[#0d0d10]">
+            {user.avatarUrl ? <img src={artwork(user.avatarUrl, "t67x67") ?? undefined} alt="" className="h-full w-full object-cover" draggable={false} /> : user.username.charAt(0).toUpperCase()}
+          </span>
+          <span className="min-w-0 flex-1"><span className="t block truncate">{user.username}</span><span className="s block truncate">{t.myProfile}</span></span>
+        </button>
       ) : (
-        <button type="button" onClick={() => open("signin", { name: "signin" })} className="min-w-0 flex-1 text-left">
-          <div className="t">{t.signIn}</div>
-          <div className="s">SoundCloud</div>
+        <button type="button" onClick={() => open("signin", { name: "signin" })} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#cfc7e6] text-[11px] font-semibold text-[#0d0d10]">?</span>
+          <span><span className="t block">{t.signIn}</span><span className="s block">SoundCloud</span></span>
         </button>
       )}
       <button

@@ -16,6 +16,8 @@ export interface User extends UserRef {
   playlistCount: number | null;
   /** how many people this user follows */
   followingsCount: number | null;
+  bannerUrl?: string | null;
+  description?: string | null;
 }
 
 /**
@@ -70,6 +72,7 @@ export interface TrackDetails {
   reposts: number | null;
   comments: number | null;
   genre: string | null;
+  album: string | null;
   createdAt: string | null;
   releaseDate: string | null;
   label: string | null;
@@ -89,6 +92,13 @@ export interface StreamInfo {
   mime: string;
   /** true when only a preview snippet is available */
   snipped: boolean;
+}
+
+export interface DownloadOption {
+  quality: string;
+  url: string;
+  format: "mp3" | "m4a";
+  protocol: "progressive" | "hls";
 }
 
 export type Resolved = { kind: "user"; user: User } | { kind: "track"; track: Track } | { kind: "playlist"; playlist: Playlist };

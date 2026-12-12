@@ -1,5 +1,5 @@
 import type { SearchKind } from "./provider";
-import type { AppErrorInfo, Lyrics, LyricsHit, Page, Playlist, QueueSource, Resolved, SavedProfile, StreamInfo, Track, TrackDetails, User, SteamWallpaper } from "./types";
+import type { AppErrorInfo, DownloadOption, Lyrics, LyricsHit, Page, Playlist, QueueSource, Resolved, SavedProfile, StreamInfo, Track, TrackDetails, User, SteamWallpaper } from "./types";
 
 /**
  * The one contract between main and renderer. main registers a handler for every InvokeMap channel, preload exposes
@@ -309,6 +309,8 @@ export interface InvokeMap {
   "data:search": (query: string, kind: SearchKind, cursor: string | null) => Page<Track> | Page<Playlist> | Page<User>;
   "data:suggest": (query: string) => string[];
   "data:stream": (trackId: number) => StreamInfo;
+  "data:downloadOptions": (trackId: number) => DownloadOption[];
+  "data:saveTrack": (trackId: number, option: string, title: string) => boolean;
   "data:waveform": (url: string) => number[];
 
   /** Settings → background: pick an image, GIF or video; main copies it into userData. null when cancelled */
@@ -430,6 +432,8 @@ export const INVOKE_CHANNELS = [
   "data:search",
   "data:suggest",
   "data:stream",
+  "data:downloadOptions",
+  "data:saveTrack",
   "data:waveform",
   "win:minimize",
   "win:toggleMaximize",

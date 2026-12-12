@@ -23,6 +23,15 @@ const hostOf = (url: string) => {
   }
 };
 
+const isSoundCloudMediaUrl = (url: string) => {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && (parsed.hostname.endsWith(".sndcdn.com") || parsed.hostname.endsWith(".soundcloud.cloud"));
+  } catch {
+    return false;
+  }
+};
+
 type LibraryItem = { type?: string; playlist?: RawPlaylist; system_playlist?: RawPlaylist };
 type LikeItem = { track?: RawTrack; playlist?: RawPlaylist };
 
@@ -401,6 +410,34 @@ export class WebSessionProvider implements MusicProvider {
         }
         throw err;
       }
+    }
+  }
+
+  async getDownloadOptions(trackId: number) {
+    let meta = this.streamMeta.get(trackId) ?? (await this.freshMeta(trackId));
+    for (let attempt = 0; ; attempt++) {
+      const available = meta.transcodings.filter((t) => !t.snipped && (
+        (t.format?.protocol === "progressive" && /audio\/mpeg|audio\/mp3/i.test(t.format.mime_type ?? "")) ||
+        (t.format?.protocol === "hls" && /aac|mp4/i.test(`${t.format.mime_type ?? ""} ${t.preset ?? ""}`))
+      ));
+      const options = await Promise.all(available.map(async (t) => {
+        try {
+          const res = await this.http.json<{ url?: string }>(t.url, { track_authorization: meta.auth });
+          if (typeof res.url !== "string") return null;
+          if (!isSoundCloudMediaUrl(res.url)) return null;
+          const preset = t.preset ?? "";
+          const bitrate = preset.match(/\d{2,3}/)?.[0] ?? (t.quality === "hq" ? "320" : t.quality === "lq" ? "128" : "Unknown");
+          const quality = `${bitrate} ${t.format?.protocol === "hls" ? "AAC" : "MP3"}`;
+          return { url: res.url, quality, format: t.format?.protocol === "hls" ? "m4a" as const : "mp3" as const, protocol: t.format?.protocol === "hls" ? "hls" as const : "progressive" as const };
+        } catch (err) {
+          if (err instanceof ScError && ["unauthorized", "unavailable", "not_found"].includes(err.code)) throw err;
+          return null;
+        }
+      }));
+      const ready = options.filter((option): option is NonNullable<typeof option> => option !== null)
+        .sort((a, b) => (Number(b.quality.match(/\d+/)?.[0]) || 0) - (Number(a.quality.match(/\d+/)?.[0]) || 0));
+      if (ready.length || attempt > 0) return ready;
+      meta = await this.freshMeta(trackId);
     }
   }
 

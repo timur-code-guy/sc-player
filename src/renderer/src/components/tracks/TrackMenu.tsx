@@ -59,6 +59,7 @@ export default function TrackMenu() {
   const ownList = shown && canEdit(shown) ? shown : null;
   const likes = useLikes((s) => s.ids);
   const openPicker = useUi((s) => s.openPicker);
+  const openDownload = useUi((s) => s.openDownload);
 
   /** For a protected track: try another found upload, open the one that plays, or switch substitution for it. */
   const substituteItems = (tr: Track): { icon: IconName; label: string; run: () => void }[] => {
@@ -117,6 +118,7 @@ export default function TrackMenu() {
       ? localItems
       : [
         ...queueItems,
+        ...(track.playability === "ok" ? [{ icon: "download" as IconName, label: t.downloadTrack, run: () => void call("data:downloadOptions", track.id).then((options) => options.length ? openDownload(track, options.map(({ quality }) => ({ quality }))) : toast(t.downloadUnavailable)).catch(() => toast(t.downloadFailed)) }] : []),
         ...(signedIn || localLikes ? [{ icon: "heart" as IconName, label: likes.has(track.id) ? t.unlike : t.like, run: () => void toggleLike(track) }] : []),
         // playlists of your own: on SoundCloud signed in, on this computer otherwise
         { icon: "plus" as IconName, label: t.addToPlaylist, run: () => openPicker(track) },

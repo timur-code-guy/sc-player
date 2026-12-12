@@ -19,7 +19,7 @@
 
 <br/>
 
-<img src=".github/assets/hero.jpg" alt="sc player — the Home page over a living background" width="100%" />
+<img src=".github/assets/hero.png" alt="sc player — the Home page with the updated player and queue" width="100%" />
 
 </div>
 
@@ -31,14 +31,14 @@
   <table>
     <tr>
       <td align="center" colspan="2">
-        <img src=".github/assets/fullscreen.jpg" alt="The full screen player with lyrics lit word by word" width="50%" />
+        <img src=".github/assets/fullscreen.png" alt="The full screen player with synced lyrics word by word" width="100%" />
         <br/>
         <sub><b>Lyrics, word by word</b></sub>
       </td>
     </tr>
     <tr>
       <td align="center" colspan="2">
-        <img src=".github/assets/appearance.jpg" alt="Settings → Appearance with an own interface colour and accent" width="50%" />
+        <img src=".github/assets/appearance.png" alt="Settings → Appearance with custom interface colours and background controls" width="50%" />
         <br/>
         <sub><b>Make it yours</b></sub>
       </td>

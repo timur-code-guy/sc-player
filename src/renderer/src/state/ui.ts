@@ -26,6 +26,9 @@ interface UiStore {
   menu: { x: number; y: number; track: Track } | null;
   openMenu(x: number, y: number, track: Track): void;
   closeMenu(): void;
+  download: { track: Track; options: { quality: string }[] } | null;
+  openDownload(track: Track, options: { quality: string }[]): void;
+  closeDownload(): void;
   /** "Add to playlist" picker for this track */
   picker: Track | null;
   openPicker(track: Track): void;
@@ -79,6 +82,9 @@ export const useUi = create<UiStore>((set) => ({
   menu: null,
   openMenu: (x, y, track) => set({ menu: { x, y, track } }),
   closeMenu: () => set({ menu: null }),
+  download: null,
+  openDownload: (track, options) => set({ download: { track, options }, menu: null }),
+  closeDownload: () => set({ download: null }),
   picker: null,
   openPicker: (track) => set({ picker: track }),
   closePicker: () => set({ picker: null }),

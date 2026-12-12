@@ -13,6 +13,9 @@ export interface RawUser {
   permalink?: string;
   permalink_url?: string;
   avatar_url?: string | null;
+  visual_url?: string | null;
+  visuals?: { visuals?: { visual_url?: string | null }[] } | null;
+  description?: string | null;
   city?: string | null;
   followers_count?: number;
   track_count?: number;
@@ -103,6 +106,8 @@ export function mapUser(raw: RawUser | undefined): User {
     likesCount: raw!.likes_count ?? null,
     playlistCount: raw!.playlist_count ?? null,
     followingsCount: raw!.followings_count ?? null,
+    bannerUrl: raw!.visuals?.visuals?.find((visual) => visual.visual_url)?.visual_url ?? raw!.visual_url ?? null,
+    description: raw!.description?.trim() || null,
   };
 }
 
@@ -174,6 +179,7 @@ export function mapTrackDetails(raw: RawTrack | undefined, track: Track): TrackD
     reposts: raw?.reposts_count ?? null,
     comments: raw?.comment_count ?? null,
     genre: raw?.genre?.trim() || null,
+    album: raw?.publisher_metadata?.release_title?.trim() || null,
     createdAt: raw?.created_at ?? null,
     releaseDate: raw?.release_date || raw?.display_date || null,
     label: raw?.label_name?.trim() || null,

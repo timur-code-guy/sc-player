@@ -1,4 +1,4 @@
-import type { Page, Playlist, QueueSource, Resolved, StreamInfo, Track, TrackDetails, User } from "./types";
+import type { DownloadOption, Page, Playlist, QueueSource, Resolved, StreamInfo, Track, TrackDetails, User } from "./types";
 
 export type SearchKind = "tracks" | "playlists" | "users";
 
@@ -41,6 +41,7 @@ export interface MusicProvider {
   search(query: string, kind: SearchKind, cursor?: string | null): Promise<Page<Track> | Page<Playlist> | Page<User>>;
   searchSuggestions(query: string): Promise<string[]>;
   getStreamUrl(trackId: number): Promise<StreamInfo>;
+  getDownloadOptions(trackId: number): Promise<DownloadOption[]>;
   getWaveform(url: string): Promise<number[]>;
   /** ids of every track the signed-in user liked (for the ♥ buttons) */
   getLikedIds(refresh?: boolean): Promise<number[]>;
