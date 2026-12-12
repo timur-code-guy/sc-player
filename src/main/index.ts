@@ -297,7 +297,7 @@ function registerIpc() {
       return parsed.protocol === "https:" && (parsed.hostname.endsWith(".sndcdn.com") || parsed.hostname.endsWith(".soundcloud.cloud"));
     };
     if (!isSoundCloudMediaUrl(selected.url)) bad("stream URL");
-    const cleanTitle = str(title, "title").replace(/[<>:"/\\|?*]/g, "_").replace((char) => char.charCodeAt(0) <= 0x1f ? "_" : char).replace(/[. ]+$/g, "").slice(0, 150) || "track";
+    const cleanTitle = [...str(title, "title")].map((char) => /[<>:"/\\|?*]/.test(char) || char.charCodeAt(0) <= 0x1f ? "_" : char).join("").replace(/[. ]+$/g, "").slice(0, 150) || "track";
     const r = await dialog.showSaveDialog(...((main ? [main] : []) as [BrowserWindow]), {
       defaultPath: join(app.getPath("music"), `${cleanTitle}.${selected.format}`),
       filters: [{ name: selected.format === "mp3" ? "MP3 audio" : "AAC audio", extensions: [selected.format] }],
