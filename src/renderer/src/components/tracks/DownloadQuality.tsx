@@ -40,7 +40,7 @@ export default function DownloadQuality() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="download-quality-title"
-            className="panel w-full max-w-sm rounded-xl border border-glow/30 p-5 shadow-2xl"
+            className="float-card w-full max-w-sm rounded-xl border border-glow/30 p-5 shadow-2xl"
             initial={reduced ? false : { opacity: 0, y: 12, scale: 0.96, rotate: -0.6 }}
             animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}
             exit={{ opacity: 0, y: 6, scale: 0.98, transition: { duration: reduced ? 0 : 0.1 } }}
